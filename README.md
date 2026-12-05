@@ -10,6 +10,11 @@ pays you the margin you would have lost.
 - **Built for:** Solana Perps & Prediction Markets Hackathon, 1–8 December 2026
 - **On-chain:** pm-AMM devnet program `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y`
 - **Oracle:** Pyth SOL/USD read straight from the on-chain account (no API key)
+- **60-second walkthrough for judges:** [`docs/DEMO.md`](docs/DEMO.md)
+
+![Parachute](docs/screenshot.png)
+
+![Payoff at expiry](docs/screenshot-payoff.png)
 
 ---
 

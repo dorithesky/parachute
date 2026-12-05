@@ -39,6 +39,18 @@
     "hidden": true
   },
   {
+    "marketId": 211396005968974,
+    "strike": 62,
+    "endTs": 1796446181,
+    "name": "SOL >= $62 keeper test 04:43",
+    "createdAt": "2026-12-05T04:43:41.908Z",
+    "test": true,
+    "resolved": true,
+    "winningSide": "no",
+    "resolveSig": "4a4D7j6B7iWcCQMWuErTwPgVpwz8hMvaabB6FsuaVo8JetgU8yVhu8K6ju1MwpaULBhc5VpKmCmPtvBTFVZwfg1z",
+    "resolvedPyth": 56.9072575
+  },
+  {
     "marketId": 196480400622103,
     "strike": 51,
     "endTs": 1796530977,
@@ -182,13 +194,5 @@
     "seedPriceBps": 5119,
     "createSig": "3NEBe6RDhQQWAgVC38EWUUrB1UspCYEqoxGpv5eNEQToTdvewHQVqZStwcLHAKezbxrEZuK3dR8Lw336W7drgj38",
     "hidden": true
-  },
-  {
-    "marketId": 211396005968974,
-    "strike": 62,
-    "endTs": 1796446181,
-    "name": "SOL >= $62 keeper test 04:43",
-    "createdAt": "2026-12-05T04:43:41.908Z",
-    "test": true
   }
 ]

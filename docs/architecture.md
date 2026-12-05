@@ -16,11 +16,12 @@
                          ▲
                          │ signed by the builder/authority wallet
         ┌────────────────┴──────────────────────────────────────────────┐
-        │ GitHub Actions keeper (public logs)                           │
+        │ Keeper (scheduled job; GitHub Actions definition in ci/)      │
         │  resolve: expired market → read Pyth on-chain → resolveMarket │
-        │           → withdrawLiquidity + claimLpResiduals              │
+        │           → claimLpResiduals + claimWinnings (recovery)        │
         │  create : keep a ±10% strike grid alive, seed each market     │
         │  writes app/public/markets.json (the catalogue the app reads) │
+        │         docs/resolutions.json (public settlement ledger)      │
         └───────────────────────────────────────────────────────────────┘
 ```
 

@@ -9,5 +9,16 @@
     "rule": "SOL/USD (Pyth) < strike -> NO, else YES",
     "resolveSig": "RG5m7GH5Ckg4DbqqpcRDrZnZqtrt8aB2FiPsDfEk7LkTYocmXnAVFZasFYCSMM46sVk6uW7FhWswpu8rQ4Xz9gc",
     "withdrawSig": null
+  },
+  {
+    "at": "2026-12-05T04:53:43.948Z",
+    "marketId": 211396005968974,
+    "strike": 62,
+    "pythSolUsd": 56.9072575,
+    "pythAccount": "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
+    "winningSide": "no",
+    "rule": "SOL/USD (Pyth) < strike -> NO, else YES",
+    "resolveSig": "4a4D7j6B7iWcCQMWuErTwPgVpwz8hMvaabB6FsuaVo8JetgU8yVhu8K6ju1MwpaULBhc5VpKmCmPtvBTFVZwfg1z",
+    "payoutSig": "3cDL1NriZeTefcpErvth6Coa39p1Sm8FQjQpy3bg8DUW2QjNguYByUCWyD5hLbFcx2sxHoeWG9BFm4UroFwZ4D3s"
   }
 ]

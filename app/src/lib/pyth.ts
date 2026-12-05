@@ -11,6 +11,8 @@ export interface SpotPrice {
   conf: number;
   publishTime: number;
   source: "pyth-onchain" | "coinbase";
+  /** Why the on-chain read failed, when a fallback was used. */
+  fallbackReason?: string;
   feedId?: string;
   verificationLevel?: number;
 }
@@ -66,7 +68,8 @@ async function coinbaseSpot(): Promise<SpotPrice> {
 export async function getSpot(): Promise<SpotPrice> {
   try {
     return await readPythSpot();
-  } catch {
-    return coinbaseSpot();
+  } catch (e: any) {
+    const spot = await coinbaseSpot();
+    return { ...spot, fallbackReason: String(e?.message ?? e).slice(0, 120) };
   }
 }

@@ -235,7 +235,10 @@ export default function App() {
           <div className="spot">
             <span className="spot-label">SOL</span>
             <span className="spot-value">{spot ? fmtPrice(spot.price) : "—"}</span>
-            <span className={`spot-src ${spot?.source === "pyth-onchain" ? "ok" : "warn"}`}>
+            <span
+              className={`spot-src ${spot?.source === "pyth-onchain" ? "ok" : "warn"}`}
+              title={spot?.fallbackReason ?? "Pyth SOL/USD PriceUpdateV2, read from the account"}
+            >
               {spot?.source === "pyth-onchain" ? "Pyth on-chain" : "ticker"}
             </span>
           </div>
