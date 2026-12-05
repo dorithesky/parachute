@@ -15,6 +15,8 @@ pays you the margin you would have lost.
 
 ![Parachute](docs/screenshot.png)
 
+![The cover ladder](docs/screenshot-ladder.png)
+
 ![Payoff at expiry](docs/screenshot-payoff.png)
 
 ---
