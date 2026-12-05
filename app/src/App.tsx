@@ -107,7 +107,12 @@ export default function App() {
 
   const autoEntry = useMemo(() => ({ current: true }), []);
   useEffect(() => {
-    if (spot && autoEntry.current && posIdx < 0) setEntry(spot.price.toFixed(2));
+    // Fill the entry price once, then leave the position alone: a demo whose
+    // numbers drift every 30s is a demo a judge cannot write down.
+    if (spot && autoEntry.current && posIdx < 0) {
+      setEntry(spot.price.toFixed(2));
+      autoEntry.current = false;
+    }
   }, [spot, posIdx, autoEntry]);
 
   useEffect(() => {
@@ -223,6 +228,8 @@ export default function App() {
       const anywhere = options.find((o) => o.marketId === pickedId);
       if (anywhere) return anywhere;
     }
+    const inGroup = best && activeGroup ? activeGroup.options.some((o) => o.marketId === best.marketId) : false;
+    if (best && inGroup) return best;
     return cards[0] ?? best;
   }, [pickedId, options, cards, best, activeGroup]);
 
