@@ -18,6 +18,7 @@ const {
   readCatalog,
   writeCatalog,
   marketName,
+  ensureUsdc,
   sleep,
   Connection,
 } = require("./lib/common.cjs");
@@ -44,6 +45,9 @@ async function main() {
   const ageMin = ((Date.now() / 1000 - pyth.publishTime) / 60).toFixed(1);
   console.log(`pyth SOL/USD $${pyth.price.toFixed(2)} (published ${ageMin} min ago, level ${pyth.verificationLevel})`);
   if (pyth.verificationLevel !== 1) console.log("::warning::pyth price is not fully verified");
+
+  const usdc = await ensureUsdc(conn, kp.publicKey, 200);
+  console.log(`mUSDC balance ${usdc}`);
 
   const catalog = readCatalog();
   // Live = not expired, still readable on chain.
@@ -75,7 +79,10 @@ async function main() {
   candidates.sort((a, b) => Math.abs(a.mult - 1) - Math.abs(b.mult - 1));
 
   const created = [];
-  for (const c of candidates.slice(0, Math.min(toCreate, GRID_SIZE))) {
+  const maxAffordable = Math.max(0, Math.floor((usdc - 20) / SEED_USDC));
+  const budgeted = Math.min(toCreate, GRID_SIZE, maxAffordable);
+  if (budgeted < Math.min(toCreate, GRID_SIZE)) console.log(`mUSDC budget allows ${budgeted} new markets`);
+  for (const c of candidates.slice(0, budgeted)) {
     const bps = seedPriceBps(pyth.price, c.strike, EXPIRY_HOURS / 24);
     const name = marketName(c.strike, "cover", endIso);
     try {

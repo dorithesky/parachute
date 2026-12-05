@@ -159,6 +159,11 @@ export default function App() {
 
   const gap = selected && liq > 0 ? strikeGapPct(liq, selected.strike) : 0;
 
+  // A confirmation belongs to the position it was made for.
+  useEffect(() => {
+    setBuy({ status: "idle" });
+  }, [side, entry, size, leverage, selectedId]);
+
   // --- actions -------------------------------------------------------------
   async function buyCover() {
     if (!client || !selected || !plan) return;
@@ -195,6 +200,7 @@ export default function App() {
 
   async function sellOne(h: Holding) {
     if (!client) return;
+    setBuy({ status: "idle" });
     setClaim({ status: "pending" });
     try {
       const dir = h.side === "no" ? "noToUsdc" : "yesToUsdc";
@@ -445,7 +451,8 @@ export default function App() {
                 {buy.status === "error" && <p className="note warn">{buy.msg}</p>}
 
                 <p className="fine">
-                  The cover pays only if SOL <em>ends</em> past {fmtPrice(selected.strike)} at expiry.
+                  The cover pays only if SOL <em>ends</em> {side === "long" ? "below" : "above"}{" "}
+                  {fmtPrice(selected.strike)} at expiry.
                   An intraday touch that liquidates you is not covered — that is what a rolling daily
                   cover is for. <a href={`${REPO_URL}/blob/main/docs/limits.md`}>Limits ↗</a>
                 </p>

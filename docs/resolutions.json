@@ -1,2 +1,13 @@
-[]
-
+[
+  {
+    "at": "2026-12-05T04:42:09.973Z",
+    "marketId": 25352062132561,
+    "strike": 60,
+    "pythSolUsd": 56.9291539,
+    "pythAccount": "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
+    "winningSide": "no",
+    "rule": "SOL/USD (Pyth) < strike -> NO, else YES",
+    "resolveSig": "RG5m7GH5Ckg4DbqqpcRDrZnZqtrt8aB2FiPsDfEk7LkTYocmXnAVFZasFYCSMM46sVk6uW7FhWswpu8rQ4Xz9gc",
+    "withdrawSig": null
+  }
+]

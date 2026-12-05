@@ -5,7 +5,13 @@
 import { PublicKey } from "@solana/web3.js";
 
 export const DEVNET_RPC = "https://api.devnet.solana.com";
-export const MAINNET_RPC = "https://api.mainnet-beta.solana.com";
+// CORS-enabled read endpoints for mainnet (the public api.mainnet-beta host
+// answers browsers with 403 under load). Read-only price lookups only.
+export const MAINNET_RPC = "https://solana-rpc.publicnode.com";
+export const MAINNET_RPC_FALLBACKS = [
+  "https://solana-rpc.publicnode.com",
+  "https://api.mainnet-beta.solana.com",
+];
 
 // pm-AMM (same program id on devnet and mainnet-beta; this app is devnet-only)
 export const PROGRAM_ID = new PublicKey("GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y");

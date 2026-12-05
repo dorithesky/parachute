@@ -4,7 +4,7 @@
  * settlement always uses the on-chain account (see bot/resolve-markets.cjs).
  */
 import { Connection, PublicKey } from "@solana/web3.js";
-import { MAINNET_RPC, PYTH_SOL_USD } from "./constants";
+import { MAINNET_RPC_FALLBACKS, PYTH_SOL_USD } from "./constants";
 
 export interface SpotPrice {
   price: number;
@@ -15,7 +15,7 @@ export interface SpotPrice {
   verificationLevel?: number;
 }
 
-const mainnet = new Connection(MAINNET_RPC, "confirmed");
+const mainnetConnections = MAINNET_RPC_FALLBACKS.map((url) => new Connection(url, "confirmed"));
 
 export function parsePriceUpdateV2(data: Uint8Array): {
   price: number;
@@ -36,10 +36,18 @@ export function parsePriceUpdateV2(data: Uint8Array): {
 }
 
 export async function readPythSpot(): Promise<SpotPrice> {
-  const info = await mainnet.getAccountInfo(PYTH_SOL_USD);
-  if (!info) throw new Error("Pyth account not found on mainnet");
-  const p = parsePriceUpdateV2(info.data);
-  return { ...p, source: "pyth-onchain" };
+  let lastError: unknown = null;
+  for (const conn of mainnetConnections) {
+    try {
+      const info = await conn.getAccountInfo(PYTH_SOL_USD);
+      if (!info) throw new Error("Pyth account not found on mainnet");
+      const p = parsePriceUpdateV2(info.data);
+      return { ...p, source: "pyth-onchain" };
+    } catch (e) {
+      lastError = e;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("Pyth account unreachable");
 }
 
 async function coinbaseSpot(): Promise<SpotPrice> {

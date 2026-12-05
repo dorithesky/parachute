@@ -84,6 +84,33 @@ function writeCatalog(list) {
   return clean;
 }
 
+/** Ask the pm-AMM faucet for mUSDC when the keeper's balance is low (1/hour/wallet). */
+async function ensureUsdc(connection, owner, minUsdc = 200) {
+  const { getAssociatedTokenAddressSync } = require("@solana/spl-token");
+  const ata = getAssociatedTokenAddressSync(USDC_MINT, owner);
+  const bal = await connection
+    .getTokenAccountBalance(ata)
+    .then((b) => Number(b.value.uiAmount ?? 0))
+    .catch(() => 0);
+  if (bal >= minUsdc) return bal;
+  try {
+    const res = await fetch("https://pm-amm-devnet.vercel.app/api/faucet", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ wallet: owner.toBase58() }),
+    });
+    const body = await res.json();
+    console.log(`faucet ${res.status}: ${JSON.stringify(body).slice(0, 140)}`);
+    if (res.ok && body.signature) await connection.confirmTransaction(body.signature, "confirmed");
+  } catch (e) {
+    console.log(`faucet unavailable: ${(e.message || "").split("\n")[0]}`);
+  }
+  return connection
+    .getTokenAccountBalance(ata)
+    .then((b) => Number(b.value.uiAmount ?? 0))
+    .catch(() => 0);
+}
+
 function marketName(strike, kind, endIso) {
   const name = `SOL ≥ $${strike} at ${endIso}`;
   return name.slice(0, 64);
@@ -101,6 +128,7 @@ module.exports = {
   readCatalog,
   writeCatalog,
   marketName,
+  ensureUsdc,
   sleep,
   Connection,
   PublicKey,

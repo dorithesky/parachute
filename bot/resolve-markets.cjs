@@ -66,8 +66,10 @@ async function main() {
     if (endTs + GRACE_SECS > now) continue;
 
     if (m.resolved) {
-      // Already settled: recycle liquidity if the keeper still holds LP shares.
-      const recycled = await recycle(pm, pda, entry.marketId);
+      // Already settled: record it in the catalogue and recover liquidity.
+      entry.resolved = true;
+      entry.winningSide = m.winningSide === 2 ? "no" : "yes";
+      const recycled = await recycle(pm, pda, entry.marketId, true);
       if (recycled) results.push({ marketId: entry.marketId, action: "recycled", ...recycled });
       continue;
     }
@@ -88,7 +90,7 @@ async function main() {
     try {
       const sig = await pm.send.resolveMarket(pda, side);
       console.log(`  resolveMarket(${side}) ${sig}`);
-      const rec = await recycle(pm, pda, entry.marketId);
+      const rec = await recycle(pm, pda, entry.marketId, true);
       results.push({ marketId: entry.marketId, strike, pyth: pyth.price, side, resolveSig: sig, ...rec });
       entry.resolved = true;
       entry.winningSide = side;
@@ -127,7 +129,7 @@ function appendLedger(results, pyth) {
       winningSide: r.side,
       rule: "SOL/USD (Pyth) < strike -> NO, else YES",
       resolveSig: r.resolveSig,
-      withdrawSig: r.withdrawSig || null,
+      payoutSig: r.claimSig || null,
     });
   }
   fs.mkdirSync(require("path").dirname(LEDGER_PATH), { recursive: true });
@@ -135,25 +137,53 @@ function appendLedger(results, pyth) {
   console.log(`ledger updated (${ledger.length} settlements) -> ${LEDGER_PATH}`);
 }
 
-/** Withdraw the keeper's LP and claim residuals so mUSDC is available again. */
-async function recycle(pm, pda, marketId) {
+/**
+ * Recover the keeper's liquidity.
+ *
+ * Before expiry: burn the LP shares (withdrawLiquidity).
+ * After expiry the program rejects withdrawLiquidity, so the documented path is
+ * claim_lp_residuals (mints the pending YES+NO the LP is owed) followed by
+ * claim_winnings on the side that won (1 mUSDC per token). The losing tokens are
+ * worth zero, which is exactly why a cover can pay.
+ */
+async function recycle(pm, pda, marketId, resolved) {
   const owner = pm.walletPubkey();
+  const out = {};
   try {
-    const lp = await pm.fetchLpPosition(pda, owner);
-    if (lp && lp.shares && !lp.shares.isZero()) {
-      const sig = await pm.send.withdrawLiquidity(pda, lp.shares);
-      console.log(`  withdrawLiquidity ${sig}`);
+    if (!resolved) {
+      const lp = await pm.fetchLpPosition(pda, owner);
+      if (lp && lp.shares && !lp.shares.isZero()) {
+        out.withdrawSig = await pm.send.withdrawLiquidity(pda, lp.shares);
+        console.log(`  withdrawLiquidity ${out.withdrawSig}`);
+        await sleep(700);
+        const residual = await pm.send.claimLpResiduals(pda).catch(() => null);
+        if (residual) out.residualSig = residual;
+      }
+      return Object.keys(out).length ? out : null;
+    }
+
+    // resolved: residuals, then redeem the winning side
+    const residual = await pm.send.claimLpResiduals(pda).catch((e) => {
+      console.log(`  claimLpResiduals: ${(e.message || "").split("\n")[0]}`);
+      return null;
+    });
+    if (residual) {
+      out.residualSig = residual;
+      console.log(`  claimLpResiduals ${residual}`);
       await sleep(700);
-      const sig2 = await pm.send.claimLpResiduals(pda).catch((e) => {
-        console.log(`  claimLpResiduals skipped: ${(e.message || "").split("\n")[0]}`);
-        return null;
-      });
-      return { withdrawSig: sig, residualSig: sig2 };
+    }
+    const claimed = await pm.send.claimWinnings(pda).catch((e) => {
+      console.log(`  claimWinnings: ${(e.message || "").split("\n")[0]}`);
+      return null;
+    });
+    if (claimed) {
+      out.claimSig = claimed;
+      console.log(`  claimWinnings ${claimed}`);
     }
   } catch (e) {
     console.log(`  recycle skipped for #${marketId}: ${(e.message || "").split("\n")[0]}`);
   }
-  return null;
+  return Object.keys(out).length ? out : null;
 }
 
 main().catch((e) => {
