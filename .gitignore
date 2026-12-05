@@ -6,3 +6,4 @@ scripts/.devnet/
 .DS_Store
 bot/last-create.json
 bot/last-resolve.json
+build-video/

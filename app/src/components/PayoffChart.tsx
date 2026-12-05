@@ -84,7 +84,13 @@ export function PayoffChart({
         .map((m) => (
           <g key={m.label}>
             <line x1={sx(m.x)} x2={sx(m.x)} y1={pad.t} y2={H - pad.b} stroke={m.color} strokeOpacity=".5" strokeDasharray="3 3" />
-            <text x={sx(m.x)} y={H - 8} textAnchor="middle" className="axis" fill={m.color}>
+            <text
+              x={sx(m.x)}
+              y={H - (Math.abs(sx(m.x) - sx(strike)) < 90 && m.label.startsWith("liq") ? 20 : 8)}
+              textAnchor="middle"
+              className="axis"
+              fill={m.color}
+            >
               {m.label}
             </text>
           </g>
