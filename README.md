@@ -7,6 +7,7 @@ you buy the cover in one tap. If SOL ends past your liquidation price at expiry,
 pays you the margin you would have lost.
 
 - **Live app (devnet, no wallet needed):** https://dorithesky.github.io/parachute/
+- **Demo video (2:40):** https://dorithesky.github.io/parachute/demo.mp4
 - **Built for:** Solana Perps & Prediction Markets Hackathon, 1–8 December 2026
 - **On-chain:** pm-AMM devnet program `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y`
 - **Oracle:** Pyth SOL/USD read straight from the on-chain account (no API key)
@@ -17,6 +18,20 @@ pays you the margin you would have lost.
 ![Payoff at expiry](docs/screenshot-payoff.png)
 
 ---
+
+
+## What v2 adds (this build)
+
+| Piece | What it does |
+| --- | --- |
+| **Read your real position** | Connect Phantom/Solflare/Backpack (read-only: address only, no signature) or paste an address. Parachute reads the live SOL-PERP position from **Jupiter Perps** — size, collateral, entry and the exchange's own liquidation price. |
+| **Cover ladder** | 3 rungs per maturity — *tight* (pays at your liquidation price), *standard* (a few % inside, cheaper, small gap), *wide* (cheapest, bigger gap) — across 24h / 2d / 7d / 12d, each with premium, payout, uncovered band and **price impact**. |
+| **First screen** | "Cap a $57 loss for $4.87", live 24h drawdown banner, and a cover state that flips to *Covered — floor at −$5.91* with the Solscan link. |
+| **Underwriter panel** | Deposit mUSDC into the market you are covering from; see your LP share. 2% of every trade goes to LPs, half of it to the market creator. |
+| **Traction panel** | Swaps, unique signing wallets, mUSDC volume and fees counted from the markets' own transactions (`app/public/stats.json`, published by the keeper). |
+| **Crash simulator** | Real Coinbase hourly SOL/USD candles for 3–5 Dec: a 10x long is liquidated 11h after entry (−$70.89); the same position with rolling daily covers loses −$3.54 (premium model labelled). |
+| **Guard rails** | A single buy takes at most **3% of the market's reserve** on the side it buys, a cover pays at most **$250**, and the app prints the price impact before you trade. |
+| **Tests** | `cd app && npm test` — 15 cover-math cases (5x/10x/20x long and short, payout ceiling, depth cap, ladder shapes, payoff floor). |
 
 ## The problem
 

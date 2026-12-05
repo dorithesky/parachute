@@ -1,25 +1,45 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { PublicKey } from "@solana/web3.js";
 import { useBurnerWallet } from "./lib/useBurnerWallet";
 import { getSpot, type SpotPrice } from "./lib/pyth";
 import { loadHoldings, loadLiveMarkets, liveOnly, type Holding, type LiveMarket } from "./lib/markets";
-import { quoteSwap, minOutput } from "./lib/helpers";
+import { quoteSwap, minOutput, stateAfter } from "./lib/helpers";
 import {
-  buildCoverPlan,
+  IMPACT_WARN_PP,
+  MAX_PAYOUT_USD,
+  bestCover,
+  buildOption,
   fmtCountdown,
-  fmtPct,
   fmtPrice,
   fmtUsd,
+  ladder,
+  ladderCards,
   liqPrice,
   marginOf,
+  maturityLabel,
   payoffSeries,
-  pickStrike,
-  strikeGapPct,
+  type CoverOption,
   type Position,
   type Side,
 } from "./lib/cover";
+import {
+  connectInjected,
+  detectWallets,
+  disconnectInjected,
+  fetchJupiterPositions,
+  fetchSolStats,
+  shortAddr,
+  type ConnectedWallet,
+  type InjectedWallet,
+  type PerpPosition,
+  type PositionLookup,
+} from "./lib/positions";
 import { BUILDER, PROGRAM_ID, REPO_URL, SOLSCAN, SOLSCAN_ACCOUNT } from "./lib/constants";
 import { PayoffChart } from "./components/PayoffChart";
+import { Ladder } from "./components/Ladder";
+import { TractionPanel } from "./components/TractionPanel";
+import { CrashSim } from "./components/CrashSim";
+import { Underwrite } from "./components/Underwrite";
 
 type TxState = { status: "idle" | "pending" | "done" | "error"; sig?: string; msg?: string };
 
@@ -37,6 +57,7 @@ export default function App() {
 
   const [spot, setSpot] = useState<SpotPrice | null>(null);
   const [spotError, setSpotError] = useState<string | null>(null);
+  const [change24h, setChange24h] = useState<number | null>(null);
   const [markets, setMarkets] = useState<LiveMarket[]>([]);
   const [marketsError, setMarketsError] = useState<string | null>(null);
   const [marketsLoading, setMarketsLoading] = useState(true);
@@ -45,11 +66,21 @@ export default function App() {
   const [entry, setEntry] = useState<string>("");
   const [size, setSize] = useState<string>("10");
   const [leverage, setLeverage] = useState<string>("10");
-  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [buy, setBuy] = useState<TxState>({ status: "idle" });
   const [claim, setClaim] = useState<TxState>({ status: "idle" });
   const [now, setNow] = useState(Date.now() / 1000);
-  const autoEntry = useRef(true);
+
+  // wallet connection + live positions
+  const [wallets, setWallets] = useState<InjectedWallet[]>([]);
+  const [wallet, setWallet] = useState<ConnectedWallet | null>(null);
+  const [addr, setAddr] = useState("");
+  const [lookup, setLookup] = useState<PositionLookup | null>(null);
+  const [lookupBusy, setLookupBusy] = useState(false);
+  const [posIdx, setPosIdx] = useState(-1);
+
+  // cover selection
+  const [maturityKey, setMaturityKey] = useState<string | null>(null);
+  const [pickedId, setPickedId] = useState<number | null>(null);
 
   // --- price ---------------------------------------------------------------
   const loadSpot = useCallback(async () => {
@@ -69,14 +100,25 @@ export default function App() {
   }, [loadSpot]);
 
   useEffect(() => {
-    if (spot && autoEntry.current) {
-      setEntry(spot.price.toFixed(2));
-    }
-  }, [spot]);
+    fetchSolStats().then((s) => {
+      if (s) setChange24h(s.change24h);
+    });
+  }, []);
+
+  const autoEntry = useMemo(() => ({ current: true }), []);
+  useEffect(() => {
+    if (spot && autoEntry.current && posIdx < 0) setEntry(spot.price.toFixed(2));
+  }, [spot, posIdx, autoEntry]);
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now() / 1000), 15_000);
     return () => clearInterval(t);
+  }, []);
+
+  useEffect(() => {
+    setWallets(detectWallets());
+    const t = setTimeout(() => setWallets(detectWallets()), 1200);
+    return () => clearTimeout(t);
   }, []);
 
   // --- markets -------------------------------------------------------------
@@ -114,66 +156,148 @@ export default function App() {
   }, [refreshHoldings, markets.length]);
 
   // --- position ------------------------------------------------------------
-  const position: Position = useMemo(
-    () => ({
+  const exchangePosition: PerpPosition | null =
+    posIdx >= 0 && lookup && lookup.positions[posIdx] ? lookup.positions[posIdx] : null;
+
+  const position: Position = useMemo(() => {
+    if (exchangePosition) return exchangePosition;
+    return {
       side,
       entry: Number(entry) || 0,
       size: Number(size) || 0,
       leverage: Number(leverage) || 1,
-    }),
-    [side, entry, size, leverage],
-  );
+      source: "manual",
+    };
+  }, [exchangePosition, side, entry, size, leverage]);
 
   const liq = useMemo(() => (position.entry > 0 ? liqPrice(position) : 0), [position]);
   const margin = useMemo(() => (position.entry > 0 ? marginOf(position) : 0), [position]);
 
-  const selected = useMemo(() => {
-    if (markets.length === 0 || liq <= 0) return null;
-    const explicit = markets.find((m) => m.marketId === selectedId);
-    if (explicit) return explicit;
-    return pickStrike(markets, liq, side);
-  }, [markets, liq, side, selectedId]);
-
-  const plan = useMemo(() => {
-    if (!selected || liq <= 0) return null;
-    try {
-      const quote = (direction: any, amountInMicro: number) =>
-        quoteSwap(selected.account, direction, amountInMicro);
-      const capacity = quoteSwap(
-        selected.account,
-        side === "long" ? "usdcToNo" : "usdcToYes",
-        40_000_000,
-      ).out;
-      return buildCoverPlan(position, selected.strike, quote, capacity / 1_000_000);
-    } catch {
-      return null;
+  // --- cover options -------------------------------------------------------
+  const options = useMemo(() => {
+    if (liq <= 0 || margin <= 0) return [];
+    const out: CoverOption[] = [];
+    for (const m of markets) {
+      const o = buildOption(
+        position,
+        {
+          marketId: m.marketId,
+          strike: m.strike,
+          endTs: m.endTs,
+          name: m.name,
+          price: m.state.price,
+          x: m.state.x / 1e6,
+          y: m.state.y / 1e6,
+        },
+        (dir, micro) => quoteSwap(m.account, dir, micro),
+        (dir, micro) => stateAfter(m.account, dir, micro).price,
+        now,
+      );
+      if (o) out.push(o);
     }
-  }, [selected, position, side, liq]);
+    return out;
+  }, [markets, position, liq, margin, now]);
+
+  const groups = useMemo(() => ladder(options), [options]);
+  const best = useMemo(() => bestCover(options, Math.min(margin, MAX_PAYOUT_USD)), [options, margin]);
+
+  const activeGroup = useMemo(() => {
+    if (groups.length === 0) return null;
+    const byKey = maturityKey ? groups.find((g) => g.key === maturityKey) : null;
+    if (byKey) return byKey;
+    const withBest = best ? groups.find((g) => g.options.some((o) => o.marketId === best.marketId)) : null;
+    return withBest ?? groups[0];
+  }, [groups, maturityKey, best]);
+
+  const cards = useMemo(() => {
+    if (!activeGroup) return [];
+    const target = Math.min(margin, MAX_PAYOUT_USD);
+    const useful = activeGroup.options.filter((o) => o.payout >= Math.max(1, target * 0.2));
+    return ladderCards(useful.length > 0 ? useful : activeGroup.options, position.side);
+  }, [activeGroup, position.side, margin]);
+
+  const selected: CoverOption | null = useMemo(() => {
+    if (pickedId !== null) {
+      const hit = options.find((o) => o.marketId === pickedId && (!activeGroup || activeGroup.options.includes(o)));
+      if (hit) return hit;
+      const anywhere = options.find((o) => o.marketId === pickedId);
+      if (anywhere) return anywhere;
+    }
+    return cards[0] ?? best;
+  }, [pickedId, options, cards, best, activeGroup]);
 
   const series = useMemo(() => {
-    if (!plan || liq <= 0 || position.entry <= 0) return [];
-    const low = Math.min(liq, plan.strike) * 0.9;
-    const high = Math.max(position.entry, plan.strike) * 1.08;
-    return payoffSeries(position, plan, low, high, 70);
-  }, [plan, liq, position]);
+    if (!selected || liq <= 0 || position.entry <= 0) return [];
+    const low = Math.min(liq, selected.strike) * 0.9;
+    const high = Math.max(position.entry, selected.strike) * 1.08;
+    return payoffSeries(position, selected, low, high, 70);
+  }, [selected, liq, position]);
 
-  const gap = selected && liq > 0 ? strikeGapPct(liq, selected.strike) : 0;
+  const myCover = useMemo(
+    () =>
+      holdings.find(
+        (h) => selected && h.market.marketId === selected.marketId && h.side === selected.side,
+      ) ?? null,
+    [holdings, selected],
+  );
 
   // A confirmation belongs to the position it was made for.
   useEffect(() => {
     setBuy({ status: "idle" });
-  }, [side, entry, size, leverage, selectedId]);
+  }, [side, entry, size, leverage, posIdx]);
 
   // --- actions -------------------------------------------------------------
-  async function buyCover() {
-    if (!client || !selected || !plan) return;
-    setBuy({ status: "pending" });
+  async function connect(w: InjectedWallet) {
     try {
-      const q = quoteSwap(selected.account, plan.direction, plan.premiumMicro);
+      const c = await connectInjected(w);
+      setWallet(c);
+      setAddr(c.address);
+      await readPositions(c.address);
+    } catch (e: any) {
+      setLookup({
+        ok: false,
+        answered: false,
+        positions: [],
+        mark: NaN,
+        error: (e?.message ?? "connection rejected").slice(0, 120),
+      });
+    }
+  }
+
+  async function disconnect() {
+    const w = wallets.find((x) => x.kind === wallet?.kind);
+    if (w) await disconnectInjected(w);
+    setWallet(null);
+    setLookup(null);
+    setPosIdx(-1);
+  }
+
+  async function readPositions(address: string) {
+    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address.trim())) {
+      setLookup({ ok: false, answered: false, positions: [], mark: NaN, error: "that is not a Solana address" });
+      return;
+    }
+    setLookupBusy(true);
+    try {
+      const res = await fetchJupiterPositions(address.trim());
+      setLookup(res);
+      setPosIdx(res.positions.length > 0 ? 0 : -1);
+    } finally {
+      setLookupBusy(false);
+    }
+  }
+
+  async function buyCover() {
+    if (!client || !selected) return;
+    setBuy({ status: "pending" });
+    const market = markets.find((m) => m.marketId === selected.marketId);
+    if (!market) return;
+    try {
+      const q = quoteSwap(market.account, selected.direction, selected.premiumMicro);
       const sig = await client.send.swap(
-        selected.pda,
-        plan.direction,
-        plan.premiumMicro,
+        market.pda,
+        selected.direction,
+        selected.premiumMicro,
         minOutput(q),
       );
       setBuy({ status: "done", sig });
@@ -200,7 +324,6 @@ export default function App() {
 
   async function sellOne(h: Holding) {
     if (!client) return;
-    setBuy({ status: "idle" });
     setClaim({ status: "pending" });
     try {
       const dir = h.side === "no" ? "noToUsdc" : "yesToUsdc";
@@ -220,8 +343,11 @@ export default function App() {
     }
   }
 
-  const walletLabel = publicKey ? `${publicKey.toBase58().slice(0, 4)}…${publicKey.toBase58().slice(-4)}` : "…";
+  const walletLabel = publicKey ? shortAddr(publicKey.toBase58()) : "…";
   const busy = buy.status === "pending";
+  const posUsd = exchangePosition?.sizeUsd ?? (margin * (Number(leverage) || 1));
+  const floor = pickedFloor(selected, margin);
+  const covered = myCover !== null;
 
   return (
     <div className="shell">
@@ -235,6 +361,12 @@ export default function App() {
           <div className="spot">
             <span className="spot-label">SOL</span>
             <span className="spot-value">{spot ? fmtPrice(spot.price) : "—"}</span>
+            {change24h !== null && (
+              <span className={`chg ${change24h < 0 ? "down" : "up"}`}>
+                {change24h > 0 ? "+" : ""}
+                {change24h.toFixed(1)}% 24h
+              </span>
+            )}
             <span
               className={`spot-src ${spot?.source === "pyth-onchain" ? "ok" : "warn"}`}
               title={spot?.fallbackReason ?? "Pyth SOL/USD PriceUpdateV2, read from the account"}
@@ -242,10 +374,7 @@ export default function App() {
               {spot?.source === "pyth-onchain" ? "Pyth on-chain" : "ticker"}
             </span>
           </div>
-          <div
-            className="wallet"
-            title={`${publicKey?.toBase58() ?? ""} · ${balances?.sol?.toFixed(3) ?? "0"} SOL`}
-          >
+          <div className="wallet" title={`${publicKey?.toBase58() ?? ""} · ${balances?.sol?.toFixed(3) ?? "0"} SOL`}>
             <span className="dot" data-status={status} />
             {status === "ready" ? (
               <>
@@ -254,7 +383,7 @@ export default function App() {
               </>
             ) : status === "error" ? (
               <>
-                <span className="wallet-amt">wallet: {error?.slice(0, 34)}</span>
+                <span className="wallet-amt">demo wallet: {error?.slice(0, 34)}</span>
                 <button className="mini" onClick={reset}>
                   New wallet
                 </button>
@@ -266,113 +395,267 @@ export default function App() {
         </div>
       </header>
 
+      {change24h !== null && change24h <= -8 && (
+        <div className="banner">
+          <b>SOL {change24h.toFixed(1)}% in 24h.</b> Every 10x long opened above $
+          {(spot ? spot.price / 0.905 : 0).toFixed(0)} is already liquidated — the loss is the whole
+          margin. A cover turns that into a number you chose.
+        </div>
+      )}
+
       <main>
         <section className="hero">
+          <p className="kicker">Liquidation is an accident. Insurance shouldn't be.</p>
           <h1>
-            Liquidation is an accident.
+            Your perp doesn't have to
             <br />
-            Give your perp a <span className="hl">parachute</span>.
+            get <span className="hl">wiped out</span>.
           </h1>
-          <p>
-            Type your position. Parachute finds the prediction market at your liquidation price,
-            priced by the <strong>pm-AMM</strong>, and buys the cover in one tap — so the worst case
-            has a number on it instead of a zero.
+          <p className="lede">
+            Parachute reads your live Jupiter Perps position, finds the pm-AMM market at your
+            liquidation price, and buys the cover in one tap — so the worst case has a number on it
+            instead of a zero.
           </p>
+
+          {best ? (
+            <div className="hero-big">
+              <div className="hb-main">
+                <span className="hb-label">Cap a {fmtUsd(margin)} loss for</span>
+                <b className="hb-num">{fmtUsd(best.premium, 2)}</b>
+              </div>
+              <div className="hb-meta">
+                {(best.efficiency * 100).toFixed(1)}¢ per $1 of margin · {maturityLabel(best.days)}{" "}
+                cover · pays {fmtUsd(best.payout)} if SOL ends below {fmtPrice(best.strike)}
+              </div>
+            </div>
+          ) : (
+            liq > 0 && (
+              <p className="note warn">
+                No live strike covers a liquidation at {fmtPrice(liq)}. Widen the grid or use a
+                smaller position.
+              </p>
+            )
+          )}
+
           <div className="stats">
             <div>
               <span className="k">{markets.length}</span>
               <span className="v">cover markets live</span>
             </div>
             <div>
-              <span className="k">$132M</span>
-              <span className="v">SOL liquidated in 24h (5 Dec)</span>
+              <span className="k">{fmtUsd(margin)}</span>
+              <span className="v">margin at risk</span>
             </div>
             <div>
-              <span className="k">1 tap</span>
-              <span className="v">no wallet, no setup</span>
+              <span className="k">{MAX_PAYOUT_USD}</span>
+              <span className="v">max payout per cover ($)</span>
             </div>
           </div>
         </section>
 
-        <section className="calc">
-          <div className="card pos">
-            <h2>Your position</h2>
-            <div className="seg">
-              <button className={side === "long" ? "on" : ""} onClick={() => setSide("long")}>
-                Long
-              </button>
-              <button className={side === "short" ? "on" : ""} onClick={() => setSide("short")}>
-                Short
-              </button>
-            </div>
-
-            <label>
-              Entry price
-              <div className="input">
-                <span>$</span>
-                <input
-                  inputMode="decimal"
-                  value={entry}
-                  onChange={(e) => {
-                    autoEntry.current = false;
-                    setEntry(e.target.value);
-                  }}
-                />
-              </div>
-            </label>
-            <label>
-              Size (SOL)
-              <div className="input">
-                <input inputMode="decimal" value={size} onChange={(e) => setSize(e.target.value)} />
-                <span>SOL</span>
-              </div>
-            </label>
-            <label>
-              Leverage
-              <div className="input">
-                <input
-                  inputMode="decimal"
-                  value={leverage}
-                  onChange={(e) => setLeverage(e.target.value)}
-                />
-                <span>x</span>
-              </div>
-            </label>
-
-            <div className="presets">
-              {PRESETS.map((p) => (
-                <button
-                  key={p.label}
-                  className={side === p.pos.side && Number(leverage) === p.pos.leverage ? "chip on" : "chip"}
-                  onClick={() => {
-                    setSide(p.pos.side);
-                    setLeverage(String(p.pos.leverage));
-                    setSize(String(p.pos.size));
-                  }}
-                >
-                  {p.label}
+        <section className="card walletbox">
+          <div className="chart-head">
+            <h2>1 · Read your real position</h2>
+            <span className="muted small">
+              read-only: Parachute never asks for a signature, a seed phrase or an approval to look
+            </span>
+          </div>
+          <div className="wallet-row">
+            {wallet ? (
+              <div className="connected">
+                <span className="dot ok" />
+                <b>{wallet.name}</b>
+                <span className="mono">{shortAddr(wallet.address)}</span>
+                <button className="mini ghost" onClick={disconnect}>
+                  Disconnect
                 </button>
-              ))}
-            </div>
-
-            <div className="derived">
-              <div>
-                <span>Liquidation price</span>
-                <b className="bad">{liq > 0 ? fmtPrice(liq) : "—"}</b>
               </div>
-              <div>
-                <span>Margin at risk</span>
-                <b>{margin > 0 ? fmtUsd(margin, 2) : "—"}</b>
-              </div>
-              <div>
-                <span>Notional</span>
-                <b>{margin > 0 ? fmtUsd(margin * Number(leverage)) : "—"}</b>
-              </div>
+            ) : (
+              <>
+                {wallets.map((w) => (
+                  <button key={w.kind} className="walletbtn" onClick={() => connect(w)}>
+                    Connect {w.name}
+                  </button>
+                ))}
+                {wallets.length === 0 && (
+                  <span className="muted small">
+                    No wallet extension found — paste an address instead.
+                  </span>
+                )}
+              </>
+            )}
+            <div className="addrbox">
+              <input
+                placeholder="or paste a Solana address"
+                value={addr}
+                onChange={(e) => setAddr(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") readPositions(addr);
+                }}
+                spellCheck={false}
+              />
+              <button className="mini" onClick={() => readPositions(addr)} disabled={lookupBusy}>
+                {lookupBusy ? "Reading…" : "Read positions"}
+              </button>
             </div>
           </div>
 
+          {lookup && (
+            <div className="lookup">
+              {lookup.error && <p className="note warn">Could not read positions: {lookup.error}</p>}
+              {lookup.ok && lookup.positions.length === 0 && (
+                <p className="muted small">
+                  No open SOL-PERP position on this wallet in Jupiter Perps. If you trade on
+                  Phoenix or Drift, or use hedge mode, the position won't appear yet — use the
+                  manual fields below, or the presets.
+                </p>
+              )}
+              {lookup.positions.length > 0 && (
+                <div className="posgrid">
+                  {lookup.positions.map((p, i) => (
+                    <button
+                      key={p.positionPubkey || i}
+                      className={`poscard ${i === posIdx ? "on" : ""}`}
+                      onClick={() => setPosIdx(i)}
+                    >
+                      <div className="pc-head">
+                        <b>
+                          SOL-PERP {p.side} · {p.leverage.toFixed(1)}x
+                        </b>
+                        <span className={p.pnlPct >= 0 ? "good" : "bad"}>
+                          {p.pnlPct >= 0 ? "+" : ""}
+                          {p.pnlPct.toFixed(1)}%
+                        </span>
+                      </div>
+                      <div className="pc-meta">
+                        <span>size {fmtUsd(p.sizeUsd)}</span>
+                        <span>entry {fmtPrice(p.entry)}</span>
+                        <span>liq {p.liqUsd ? fmtPrice(p.liqUsd) : "—"}</span>
+                      </div>
+                      <div className="pc-meta">
+                        <span>collateral {fmtUsd(p.collateralUsd, 2)}</span>
+                        <span className="muted small">Jupiter Perps</span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {lookup.positions.length > 0 && (
+                <button className="mini ghost" onClick={() => setPosIdx(-1)}>
+                  Use a manual position instead
+                </button>
+              )}
+            </div>
+          )}
+        </section>
+
+        <section className="calc">
+          <div className="card pos">
+            <h2>2 · Your position</h2>
+            {exchangePosition ? (
+              <>
+                <div className="live-badge">
+                  Live from Jupiter Perps
+                  {wallet ? ` · ${shortAddr(wallet.address)}` : ""}
+                </div>
+                <div className="derived">
+                  <div>
+                    <span>Side</span>
+                    <b>{exchangePosition.side.toUpperCase()}</b>
+                  </div>
+                  <div>
+                    <span>Entry</span>
+                    <b>{fmtPrice(exchangePosition.entry)}</b>
+                  </div>
+                  <div>
+                    <span>Size</span>
+                    <b>
+                      {exchangePosition.size.toFixed(2)} SOL · {fmtUsd(exchangePosition.sizeUsd)}
+                    </b>
+                  </div>
+                  <div>
+                    <span>Liquidation price</span>
+                    <b className="bad">{liq > 0 ? fmtPrice(liq) : "—"}</b>
+                  </div>
+                  <div>
+                    <span>Collateral at risk</span>
+                    <b>{margin > 0 ? fmtUsd(margin, 2) : "—"}</b>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="seg">
+                  <button className={side === "long" ? "on" : ""} onClick={() => setSide("long")}>
+                    Long
+                  </button>
+                  <button className={side === "short" ? "on" : ""} onClick={() => setSide("short")}>
+                    Short
+                  </button>
+                </div>
+                <label>
+                  Entry price
+                  <div className="input">
+                    <span>$</span>
+                    <input
+                      inputMode="decimal"
+                      value={entry}
+                      onChange={(e) => {
+                        autoEntry.current = false;
+                        setEntry(e.target.value);
+                      }}
+                    />
+                  </div>
+                </label>
+                <label>
+                  Size (SOL)
+                  <div className="input">
+                    <input inputMode="decimal" value={size} onChange={(e) => setSize(e.target.value)} />
+                    <span>SOL</span>
+                  </div>
+                </label>
+                <label>
+                  Leverage
+                  <div className="input">
+                    <input inputMode="decimal" value={leverage} onChange={(e) => setLeverage(e.target.value)} />
+                    <span>x</span>
+                  </div>
+                </label>
+                <div className="presets">
+                  {PRESETS.map((p) => (
+                    <button
+                      key={p.label}
+                      className={side === p.pos.side && Number(leverage) === p.pos.leverage ? "chip on" : "chip"}
+                      onClick={() => {
+                        setSide(p.pos.side);
+                        setLeverage(String(p.pos.leverage));
+                        setSize(String(p.pos.size));
+                      }}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="derived">
+                  <div>
+                    <span>Liquidation price</span>
+                    <b className="bad">{liq > 0 ? fmtPrice(liq) : "—"}</b>
+                  </div>
+                  <div>
+                    <span>Margin at risk</span>
+                    <b>{margin > 0 ? fmtUsd(margin, 2) : "—"}</b>
+                  </div>
+                  <div>
+                    <span>Notional</span>
+                    <b>{margin > 0 ? fmtUsd(posUsd) : "—"}</b>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+
           <div className="card cover">
-            <h2>Your cover</h2>
+            <h2>3 · Your cover {selected && <span className="muted small">· {maturityLabel(selected.days)}</span>}</h2>
             {marketsLoading && <p className="muted">Reading cover markets from devnet…</p>}
             {!marketsLoading && markets.length === 0 && (
               <p className="muted">
@@ -380,58 +663,60 @@ export default function App() {
                 hours — reload in a minute. ({marketsError})
               </p>
             )}
-            {selected && plan ? (
+            {selected && liq > 0 ? (
               <>
-                <div className="cover-head">
-                  <div>
-                    <div className="strike-line">
-                      {side === "long" ? "NO" : "YES"} on{" "}
-                      <strong>
-                        SOL {side === "long" ? "≥" : "≥"} {fmtPrice(selected.strike)}
-                      </strong>
-                    </div>
-                    <div className="muted small">
-                      expires in {fmtCountdown(selected.endTs, now)} ·{" "}
-                      {selected.state.resolved
-                        ? "resolved"
-                        : `${fmtPct(selected.state.price, 0)} YES`}
-                    </div>
-                  </div>
-                  <div className={`gap ${Math.abs(gap) < 1.5 ? "ok" : "warn"}`}>
-                    {Math.abs(gap) < 1.5 ? "at your liq" : `${gap > 0 ? "+" : ""}${gap.toFixed(1)}% vs liq`}
-                  </div>
-                </div>
+                <Ladder
+                  groups={groups}
+                  activeKey={activeGroup?.key ?? null}
+                  onPickMaturity={(k) => {
+                    setMaturityKey(k);
+                    setPickedId(null);
+                  }}
+                  cards={cards}
+                  selectedId={selected.marketId}
+                  onPick={(id) => setPickedId(id)}
+                  side={position.side}
+                  now={now}
+                />
 
                 <div className="figs">
                   <div>
                     <span>Payout if liquidated</span>
-                    <b className="good">{fmtUsd(plan.payout, 2)}</b>
+                    <b className="good">{fmtUsd(selected.payout, 2)}</b>
                   </div>
                   <div>
                     <span>You pay</span>
-                    <b>{fmtUsd(plan.premium, 2)}</b>
+                    <b>{fmtUsd(selected.premium, 2)}</b>
                   </div>
                   <div>
                     <span>Cover per $ of margin</span>
-                    <b>{plan.premiumOfMargin ? (plan.premiumOfMargin * 100).toFixed(1) : "—"}¢</b>
+                    <b>{selected.premiumOfMargin ? (selected.premiumOfMargin * 100).toFixed(1) : "—"}¢</b>
+                  </div>
+                  <div>
+                    <span>Loss floor with cover</span>
+                    <b className={floor > -margin ? "good" : ""}>{fmtUsd(floor, 2)}</b>
                   </div>
                 </div>
 
                 <p className="muted small cap">
-                  Liquidity now: this market can pay out about {fmtUsd(plan.capacity, 0)} to cover
-                  buyers ({fmtPct(selected.state.price, 0)} YES / {fmtPct(1 - selected.state.price, 0)} NO).
+                  {position.side === "long" ? "NO" : "YES"} on “SOL ≥ {fmtPrice(selected.strike)} at{" "}
+                  {new Date(selected.endTs * 1000).toISOString().slice(0, 10)}” ·{" "}
+                  {(selected.priceBefore * 100).toFixed(0)}% YES now · depth limit{" "}
+                  {fmtUsd(selected.depthLimit)} per buy
+                  {selected.capped ? " · this buy is capped by depth" : ""}
                 </p>
 
-                {plan.capped && (
+                {selected.impactPp > IMPACT_WARN_PP && (
                   <p className="note warn">
-                    This market can pay out {fmtUsd(plan.payout, 2)} right now — the pool depth caps
-                    the cover. Smaller position, or split across strikes.
+                    This trade moves the market {selected.impactPp.toFixed(1)}%p. Split the cover
+                    across two strikes to keep the pool healthy for the next visitor.
                   </p>
                 )}
-                {Math.abs(gap) >= 1.5 && (
+                {!selected.coversLiquidation && (
                   <p className="note warn">
-                    Nearest live strike is {Math.abs(gap).toFixed(1)}% away from your liquidation
-                    price, so a small gap stays uncovered.
+                    Strike {fmtPrice(selected.strike)} leaves a {Math.abs(selected.gapPct).toFixed(1)}%
+                    band uncovered: a liquidation above {fmtPrice(selected.strike)} pays nothing.
+                    The tight card covers exactly at your liquidation price.
                   </p>
                 )}
 
@@ -440,40 +725,47 @@ export default function App() {
                     ? "Buying cover…"
                     : status !== "ready"
                       ? "Setting up your wallet…"
-                      : `Buy cover for ${fmtUsd(plan.premium, 2)}`}
+                      : `Buy ${maturityLabel(selected.days)} cover for ${fmtUsd(selected.premium, 2)}`}
                 </button>
 
-                {buy.status === "done" && (
-                  <p className="note ok">
-                    Covered.{" "}
-                    <a href={SOLSCAN(buy.sig!)} target="_blank" rel="noreferrer">
-                      {buy.sig!.slice(0, 8)}…{buy.sig!.slice(-6)} on Solscan ↗
-                    </a>
-                  </p>
+                {(buy.status === "done" || covered) && (
+                  <div className="covered">
+                    <b>
+                      Covered — floor at {fmtUsd(myCover ? -margin + myCover.tokens * 1 - (selected?.premium ?? 0) : floor, 2)}
+                    </b>
+                    <span className="muted small">
+                      {myCover ? `${myCover.tokens.toFixed(2)} tokens · ` : ""}
+                      expires in {fmtCountdown((myCover?.market.endTs ?? selected.endTs), now)}
+                    </span>
+                    {buy.status === "done" && buy.sig && (
+                      <a href={SOLSCAN(buy.sig)} target="_blank" rel="noreferrer">
+                        {buy.sig.slice(0, 8)}… on Solscan ↗
+                      </a>
+                    )}
+                  </div>
                 )}
                 {buy.status === "error" && <p className="note warn">{buy.msg}</p>}
 
                 <p className="fine">
-                  The cover pays only if SOL <em>ends</em> {side === "long" ? "below" : "above"}{" "}
-                  {fmtPrice(selected.strike)} at expiry.
-                  An intraday touch that liquidates you is not covered — that is what a rolling daily
-                  cover is for. <a href={`${REPO_URL}/blob/main/docs/limits.md`}>Limits ↗</a>
+                  The cover pays only if SOL <em>ends</em> {position.side === "long" ? "below" : "above"}{" "}
+                  {fmtPrice(selected.strike)} at expiry. An intraday touch that liquidates you is not
+                  covered — that is what a rolling short-dated cover is for.{" "}
+                  <a href={`${REPO_URL}/blob/main/docs/limits.md`}>Limits ↗</a>
                 </p>
               </>
             ) : (
               !marketsLoading &&
-              markets.length > 0 && (
+              markets.length > 0 &&
+              liq > 0 && (
                 <p className="note warn">
-                  No live strike covers a liquidation at {fmtPrice(liq)} ({side}). The grid runs
-                  roughly ±15% around spot — widen the strike by opening a market (see the keeper),
-                  or adjust the position.
+                  No live strike covers a liquidation at {fmtPrice(liq)} ({position.side}).
                 </p>
               )
             )}
           </div>
         </section>
 
-        {series.length > 0 && plan && (
+        {series.length > 0 && selected && (
           <section className="card chart-card">
             <div className="chart-head">
               <h2>At expiry</h2>
@@ -482,20 +774,30 @@ export default function App() {
                 <span className="l good">with cover</span>
               </div>
             </div>
-            <PayoffChart series={series} strike={plan.strike} liq={liq} entry={position.entry} />
+            <PayoffChart series={series} strike={selected.strike} liq={liq} entry={position.entry} />
             <p className="muted small">
-              PnL of the perp plus the cover, minus the premium. The floor is the point: without a
-              cover the line drops to −{fmtUsd(margin, 0)} and stops; with it, the loss is bounded
-              above that.
+              PnL of the perp plus the cover, minus the premium. Without a cover the line drops to −
+              {fmtUsd(margin, 0)} and stops; with it, it stops at {fmtUsd(floor, 2)}.
             </p>
           </section>
         )}
+
+        <Underwrite
+          client={client}
+          market={markets.find((m) => m.marketId === selected?.marketId) ?? markets[0] ?? null}
+          publicKey={publicKey}
+          now={now}
+          onDone={() => {
+            refresh();
+            loadMarkets();
+          }}
+        />
 
         <section className="card">
           <div className="chart-head">
             <h2>Live cover markets</h2>
             <span className="muted small">
-              created and resolved on-chain by{" "}
+              opened and settled on-chain by{" "}
               <a href={`${REPO_URL}/blob/main/bot/resolve-markets.cjs`} target="_blank" rel="noreferrer">
                 the keeper
               </a>{" "}
@@ -515,16 +817,15 @@ export default function App() {
               <div className={`tr ${selected?.marketId === m.marketId ? "sel" : ""}`} key={m.marketId}>
                 <span className="name">{m.name.replace(/\u0000/g, "")}</span>
                 <span className="mono">{fmtPrice(m.strike)}</span>
-                <span className="mono">{fmtPct(m.state.price, 1)}</span>
-                <span className="mono">{fmtPct(1 - m.state.price, 1)}</span>
+                <span className="mono">{(m.state.price * 100).toFixed(1)}%</span>
+                <span className="mono">{((1 - m.state.price) * 100).toFixed(1)}%</span>
                 <span className="mono">{fmtCountdown(m.endTs, now)}</span>
                 <span>
                   <button
                     className="mini"
                     onClick={() => {
-                      setSelectedId(m.marketId);
-                      setBuy({ status: "idle" });
-                      window.scrollTo({ top: 260, behavior: "smooth" });
+                      setPickedId(m.marketId);
+                      window.scrollTo({ top: 520, behavior: "smooth" });
                     }}
                   >
                     Cover
@@ -539,7 +840,7 @@ export default function App() {
         <section className="card">
           <div className="chart-head">
             <h2>Your covers</h2>
-            <span className="muted small">burner {walletLabel}</span>
+            <span className="muted small">demo wallet {walletLabel} · devnet mUSDC</span>
           </div>
           {holdings.length === 0 ? (
             <p className="muted">
@@ -589,17 +890,20 @@ export default function App() {
           {claim.status === "error" && <p className="note warn">{claim.msg}</p>}
         </section>
 
+        <TractionPanel />
+        <CrashSim />
+
         <section className="card evidence">
           <h2>How it settles</h2>
           <ol>
             <li>
-              A cover market is a binary pm-AMM market: “SOL ≥ $X at expiry”. The keeper opens a
-              strike grid around spot every day ({markets.length} live now).
+              A cover market is a binary pm-AMM market: “SOL ≥ $X at expiry”, seeded deep enough
+              that one buy moves it a few percentage points at most ({markets.length} live now).
             </li>
             <li>
-              Buying the cover = buying the losing side of your liquidation (NO for a long, YES for a
-              short) on the pm-AMM. The premium is the market’s implied probability — no counterparty
-              to find.
+              Buying the cover = buying the losing side of your liquidation (NO for a long, YES for
+              a short) on the pm-AMM. The premium is the market's implied probability — no
+              counterparty to find, and LPs on the other side earn the 2% fee.
             </li>
             <li>
               After expiry the resolver reads the <strong>Pyth SOL/USD account on-chain</strong>, not
@@ -630,13 +934,18 @@ export default function App() {
 
       <footer>
         <span>
-          Parachute · built during the Solana Perps &amp; Prediction Markets hackathon (5–8 Dec 2026)
-          · devnet play money only
+          Parachute · Solana Perps &amp; Prediction Markets hackathon (5–8 Dec 2026) · devnet play
+          money · positions read from mainnet Jupiter Perps (read-only, no signature)
         </span>
-        <span className="muted small">
-          pm-AMM SDK 0.2.0 · Pyth · burner wallet kit — open-source components
-        </span>
+        <span className="muted small">pm-AMM SDK 0.2.0 · Pyth · burner wallet kit</span>
       </footer>
     </div>
   );
+}
+
+function pickedFloor(sel: CoverOption | null, margin: number): number {
+  if (!sel) return -margin;
+  // Worst case at expiry: the position is liquidated (all margin gone) and the
+  // cover pays `payout`, minus the premium paid.
+  return -margin + sel.payout - sel.premium;
 }

@@ -1,0 +1,273 @@
+{
+  "generatedAt": "2026-12-05T06:17:55.376Z",
+  "days": 1,
+  "markets": 32,
+  "liveMarkets": 27,
+  "actions": 68,
+  "swaps": 11,
+  "uniqueWallets": 3,
+  "volumeUsdc": 195.33,
+  "feesUsdc": 3.91,
+  "settled": 5,
+  "claims": 8,
+  "deposits": 39,
+  "note": "last 60 txs per market; volume is mUSDC through the market vaults; fees = 2% of swap volume.",
+  "byMarket": [
+    {
+      "marketId": 18655489675094,
+      "strike": 52,
+      "endTs": 1796623632,
+      "swaps": 1,
+      "volumeUsdc": 5,
+      "resolved": false
+    },
+    {
+      "marketId": 225180851716993,
+      "strike": 62.5,
+      "endTs": 1797465600,
+      "swaps": 0,
+      "volumeUsdc": 0,
+      "resolved": false
+    },
+    {
+      "marketId": 9505647790628,
+      "strike": 67.5,
+      "endTs": 1797465600,
+      "swaps": 0,
+      "volumeUsdc": 0,
+      "resolved": false
+    },
+    {
+      "marketId": 167672864974862,
+      "strike": 46,
+      "endTs": 1797465600,
+      "swaps": 0,
+      "volumeUsdc": 0,
+      "resolved": false
+    },
+    {
+      "marketId": 10114855008854,
+      "strike": 49,
+      "endTs": 1797465600,
+      "swaps": 0,
+      "volumeUsdc": 0,
+      "resolved": false
+    },
+    {
+      "marketId": 248894336246456,
+      "strike": 54.5,
+      "endTs": 1797465600,
+      "swaps": 0,
+      "volumeUsdc": 0,
+      "resolved": false
+    },
+    {
+      "marketId": 139944232995104,
+      "strike": 52,
+      "endTs": 1797465600,
+      "swaps": 0,
+      "volumeUsdc": 0,
+      "resolved": false
+    },
+    {
+      "marketId": 127340463409802,
+      "strike": 51.5,
+      "endTs": 1797052168,
+      "swaps": 0,
+      "volumeUsdc": 0,
+      "resolved": false
+    },
+    {
+      "marketId": 247224007284087,
+      "strike": 54.5,
+      "endTs": 1797052168,
+      "swaps": 0,
+      "volumeUsdc": 0,
+      "resolved": false
+    },
+    {
+      "marketId": 36841518748960,
+      "strike": 60.5,
+      "endTs": 1797052168,
+      "swaps": 0,
+      "volumeUsdc": 0,
+      "resolved": false
+    },
+    {
+      "marketId": 182816668276577,
+      "strike": 63,
+      "endTs": 1797052168,
+      "swaps": 0,
+      "volumeUsdc": 0,
+      "resolved": false
+    },
+    {
+      "marketId": 274304988966286,
+      "strike": 65.5,
+      "endTs": 1796445700,
+      "swaps": 1,
+      "volumeUsdc": 5,
+      "resolved": true
+    },
+    {
+      "marketId": 250992413211331,
+      "strike": 54,
+      "endTs": 1796530468,
+      "swaps": 0,
+      "volumeUsdc": 0,
+      "resolved": false
+    },
+    {
+      "marketId": 241792921960790,
+      "strike": 62.5,
+      "endTs": 1796530977,
+      "swaps": 0,
+      "volumeUsdc": 0,
+      "resolved": false
+    },
+    {
+      "marketId": 232144584552544,
+      "strike": 62.5,
+      "endTs": 1796530944,
+      "swaps": 0,
+      "volumeUsdc": 0,
+      "resolved": false
+    },
+    {
+      "marketId": 211396005968974,
+      "strike": 62,
+      "endTs": 1796446181,
+      "swaps": 0,
+      "volumeUsdc": 0,
+      "resolved": true
+    },
+    {
+      "marketId": 197185034513976,
+      "strike": 65,
+      "endTs": 1796447030,
+      "swaps": 1,
+      "volumeUsdc": 40,
+      "resolved": true
+    },
+    {
+      "marketId": 196480400622103,
+      "strike": 51,
+      "endTs": 1796530977,
+      "swaps": 1,
+      "volumeUsdc": 40,
+      "resolved": false
+    },
+    {
+      "marketId": 135927303959914,
+      "strike": 47.5,
+      "endTs": 1796443560,
+      "swaps": 1,
+      "volumeUsdc": 5,
+      "resolved": true
+    },
+    {
+      "marketId": 135512078910967,
+      "strike": 51,
+      "endTs": 1796530944,
+      "swaps": 0,
+      "volumeUsdc": 0,
+      "resolved": false
+    },
+    {
+      "marketId": 108062153518661,
+      "strike": 61.5,
+      "endTs": 1796530468,
+      "swaps": 0,
+      "volumeUsdc": 0,
+      "resolved": false
+    },
+    {
+      "marketId": 106167465162591,
+      "strike": 59.5,
+      "endTs": 1796530977,
+      "swaps": 0,
+      "volumeUsdc": 0,
+      "resolved": false
+    },
+    {
+      "marketId": 90754664817786,
+      "strike": 58.5,
+      "endTs": 1796530468,
+      "swaps": 0,
+      "volumeUsdc": 0,
+      "resolved": false
+    },
+    {
+      "marketId": 79392707294878,
+      "strike": 58,
+      "endTs": 1796530977,
+      "swaps": 0,
+      "volumeUsdc": 0,
+      "resolved": false
+    },
+    {
+      "marketId": 66882324719691,
+      "strike": 55.5,
+      "endTs": 1796530977,
+      "swaps": 0,
+      "volumeUsdc": 0,
+      "resolved": false
+    },
+    {
+      "marketId": 48284405132572,
+      "strike": 60,
+      "endTs": 1796530468,
+      "swaps": 0,
+      "volumeUsdc": 0,
+      "resolved": false
+    },
+    {
+      "marketId": 45380498290409,
+      "strike": 61,
+      "endTs": 1796530977,
+      "swaps": 0,
+      "volumeUsdc": 0,
+      "resolved": false
+    },
+    {
+      "marketId": 33571304062841,
+      "strike": 52.5,
+      "endTs": 1796530468,
+      "swaps": 0,
+      "volumeUsdc": 0,
+      "resolved": false
+    },
+    {
+      "marketId": 25352062132561,
+      "strike": 60,
+      "endTs": 1796445698,
+      "swaps": 0,
+      "volumeUsdc": 0,
+      "resolved": true
+    },
+    {
+      "marketId": 21828205333112,
+      "strike": 52.5,
+      "endTs": 1796530977,
+      "swaps": 6,
+      "volumeUsdc": 101,
+      "resolved": false
+    },
+    {
+      "marketId": 12784157436597,
+      "strike": 54,
+      "endTs": 1796530977,
+      "swaps": 0,
+      "volumeUsdc": 0,
+      "resolved": false
+    },
+    {
+      "marketId": 2412118296764,
+      "strike": 55.5,
+      "endTs": 1796530468,
+      "swaps": 0,
+      "volumeUsdc": 0,
+      "resolved": false
+    }
+  ]
+}

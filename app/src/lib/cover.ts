@@ -1,10 +1,21 @@
 /**
- * Perp position math + cover sizing. All of this runs in the browser; the
- * numbers a judge sees are the numbers the trade uses (quotes come from the
- * pm-AMM curve, not a hand-rolled approximation).
+ * Perp position math + cover sizing.
+ *
+ * All of this runs in the browser and quotes come from the pm-AMM curve itself,
+ * so the numbers a visitor sees are the numbers the trade uses.
+ *
+ * v2 rules (see docs/limits.md):
+ *  - a cover pays out at most the margin at risk (that is the loss a liquidation
+ *    takes), and at most MAX_PAYOUT_USD per position;
+ *  - one cover buy may spend at most 3% of the market's reserve on the side it
+ *    buys, so a demo buy cannot move the market more than a few percentage
+ *    points — the next visitor sees the same honest screen;
+ *  - every option reports the price impact it would have.
  */
 import type { SwapDirection } from "@pm-amm/sdk";
-import { MMR } from "./constants";
+
+/** Maintenance margin rate the calculator assumes (Phoenix-like). */
+export const MMR = 0.005;
 
 export type Side = "long" | "short";
 
@@ -13,16 +24,24 @@ export interface Position {
   entry: number; // USD per SOL
   size: number; // SOL
   leverage: number;
+  /** Real liquidation price from an exchange (Jupiter Perps), when known. */
+  liqOverride?: number;
+  /** Where the position came from, for the label. */
+  source?: string;
+  /** Collateral read from the exchange, when it differs from entry*size/lev. */
+  marginOverride?: number;
 }
 
 /** Isolated-margin liquidation price with a maintenance margin rate. */
-export function liqPrice({ side, entry, leverage }: Position, mmr = MMR): number {
+export function liqPrice({ side, entry, leverage, liqOverride }: Position, mmr = MMR): number {
+  if (liqOverride && Number.isFinite(liqOverride) && liqOverride > 0) return liqOverride;
   if (side === "long") return (entry * (1 - 1 / leverage)) / (1 - mmr);
   return (entry * (1 + 1 / leverage)) / (1 + mmr);
 }
 
 /** Margin posted = the most a liquidation can take (isolated). */
-export function marginOf({ entry, size, leverage }: Position): number {
+export function marginOf({ entry, size, leverage, marginOverride }: Position): number {
+  if (marginOverride && Number.isFinite(marginOverride) && marginOverride > 0) return marginOverride;
   return (entry * size) / leverage;
 }
 
@@ -59,9 +78,7 @@ export function pickStrike<T extends CoverMarketLike>(
 ): T | null {
   const usable = markets.filter((m) => (side === "long" ? m.strike >= liq : m.strike <= liq));
   if (usable.length === 0) return null;
-  usable.sort((a, b) =>
-    side === "long" ? a.strike - b.strike : b.strike - a.strike,
-  );
+  usable.sort((a, b) => (side === "long" ? a.strike - b.strike : b.strike - a.strike));
   return usable[0];
 }
 
@@ -70,79 +87,226 @@ export function strikeGapPct(liq: number, strike: number): number {
   return ((strike - liq) / liq) * 100;
 }
 
-export interface CoverPlan {
-  side: Side;
-  direction: SwapDirection;
+// ---- v2: limits and the cover ladder ---------------------------------------
+
+/** Hard ceiling on a single cover's payout. */
+export const MAX_PAYOUT_USD = 250;
+/** How much of the market's bought-side reserve one buy may take. */
+export const DEPTH_CAP_FRACTION = 0.03;
+/** No single cover buy spends more than this. */
+export const MAX_PREMIUM_USD = 150;
+/** Above this price impact the UI asks the user to split the cover. */
+export const IMPACT_WARN_PP = 5;
+
+export type OptionShape = "tight" | "standard" | "wide" | "over";
+
+export interface OptionInput {
+  marketId: number;
   strike: number;
-  /** mUSDC paid out if the cover wins (1 token = 1 mUSDC). */
-  payout: number;
-  /** Tokens to buy. */
-  tokens: number;
-  /** Cost in mUSDC (from the AMM quote). */
-  premium: number;
-  /** The same cost in raw 6-dp units, exactly what send.swap takes. */
-  premiumMicro: number;
-  /** True when 20 mUSDC was not enough to buy the full payout. */
-  capped: boolean;
-  /** payout / premium. */
-  efficiency: number;
-  /** Premium as a share of the margin at risk. */
-  premiumOfMargin: number;
-  /** How much the market can pay out right now (tokens for a 20 mUSDC buy). */
-  capacity: number;
+  endTs: number;
+  name: string;
+  /** YES price before the buy, in [0,1]. */
+  price: number;
+  /** Reserves in mUSDC (post-accrual). */
+  x: number;
+  y: number;
 }
 
-export function buildCoverPlan(
+export interface CoverOption {
+  marketId: number;
+  strike: number;
+  endTs: number;
+  name: string;
+  side: "no" | "yes";
+  direction: SwapDirection;
+  /** YES price before / after this buy. */
+  priceBefore: number;
+  priceAfter: number;
+  impactPp: number;
+  /** mUSDC paid. */
+  premium: number;
+  premiumMicro: number;
+  /** mUSDC paid out if the cover wins (1 token = 1 mUSDC). */
+  payout: number;
+  tokens: number;
+  /** premium / payout — what a $1 of protection costs. */
+  efficiency: number;
+  /** premium / margin at risk. */
+  premiumOfMargin: number;
+  /** (strike − liq) / liq, %. Negative for a long means a gap. */
+  gapPct: number;
+  coversLiquidation: boolean;
+  /** True when the depth cap stopped the cover short of the full margin. */
+  capped: boolean;
+  capReason?: "depth" | "spend";
+  shape: OptionShape;
+  days: number;
+  /** Largest premium this market allows for one buy (mUSDC). */
+  depthLimit: number;
+}
+
+function shapeOf(gapPct: number, side: Side, _covers: boolean): OptionShape {
+  // gapPct = (strike − liq)/liq. For a long, a strike ABOVE the liquidation
+  // price pays a little early (over-protection); below it leaves a gap.
+  const over = side === "long" ? gapPct : -gapPct;
+  if (over >= -1.5) return over <= 1.5 ? "tight" : "over";
+  return over >= -6.5 ? "standard" : "wide";
+}
+
+/**
+ * Size and price one cover on one market.
+ *
+ * @param quote    exact pm-AMM quote for `(direction, amountInMicro)`
+ * @param after    YES price after `(direction, amountInMicro)` (impact)
+ */
+export function buildOption(
   p: Position,
-  strike: number,
-  quote: (direction: SwapDirection, amountInMicro: number) => { out: number } ,
-  capacityTokens: number,
-): CoverPlan {
+  m: OptionInput,
+  quote: (direction: SwapDirection, amountInMicro: number) => { out: number },
+  after: (direction: SwapDirection, amountInMicro: number) => number,
+  nowSecs = Date.now() / 1000,
+): CoverOption | null {
   const liq = liqPrice(p);
   const margin = marginOf(p);
-  const direction = coverDirection(p.side);
-  // Pay out the margin (what a liquidation takes), capped so a demo market can serve it.
-  const payout = Math.min(margin, 100);
-  const tokens = payout; // 1 token = 1 mUSDC when the cover wins
+  if (!(liq > 0) || !(margin > 0)) return null;
+  if (m.endTs - nowSecs < 60) return null;
 
-  // Binary search the USDC input that buys `tokens` (quote includes the 2% fee).
+  const side: "no" | "yes" = p.side === "long" ? "no" : "yes";
+  const direction = coverDirection(p.side);
+  const reserve = side === "no" ? m.y : m.x; // mUSDC on the side being bought
+  const depthLimit = Math.max(0, Math.min(reserve * DEPTH_CAP_FRACTION, MAX_PREMIUM_USD));
+  const targetPayout = Math.min(margin, MAX_PAYOUT_USD);
+
+  // Walk the premium up to the largest amount this market accepts, then read
+  // how much payout that buys. Cheap markets hit the payout target first.
   let lo = 0;
-  let hi = 40_000_000; // 40 mUSDC ceiling: deeper sizes need a deeper market
-  for (let i = 0; i < 40; i++) {
+  let hi = Math.floor(depthLimit * 1_000_000);
+  for (let i = 0; i < 44; i++) {
     const mid = Math.floor((lo + hi) / 2);
-    let out = 0;
+    let outMicro = 0;
     try {
-      out = quote(direction, mid).out;
+      outMicro = quote(direction, mid).out;
     } catch {
-      out = 0;
+      outMicro = 0;
     }
-    if (out < tokens * 1_000_000) lo = mid + 1;
+    if (outMicro / 1_000_000 < targetPayout) lo = mid + 1;
     else hi = mid;
   }
-  const affordable = hi < 40_000_000;
-  const premiumMicro = affordable ? hi : 40_000_000;
+  const affordable = hi < Math.floor(depthLimit * 1_000_000);
+  const premiumMicro = affordable ? hi : Math.floor(depthLimit * 1_000_000);
   const premium = premiumMicro / 1_000_000;
-  const delivered = quote(direction, premiumMicro).out / 1_000_000;
-
+  let delivered = 0;
+  try {
+    delivered = quote(direction, premiumMicro).out / 1_000_000;
+  } catch {
+    delivered = 0;
+  }
+  if (delivered <= 0) return null;
+  const priceBefore = m.price;
+  let priceAfter = priceBefore;
+  try {
+    priceAfter = after(direction, premiumMicro);
+  } catch {
+    /* keep before */
+  }
+  const gapPct = strikeGapPct(liq, m.strike);
+  const covers = p.side === "long" ? m.strike >= liq * 0.9995 : m.strike <= liq * 1.0005;
   return {
-    side: p.side,
+    marketId: m.marketId,
+    strike: m.strike,
+    endTs: m.endTs,
+    name: m.name,
+    side,
     direction,
-    strike,
-    payout: delivered,
-    tokens,
+    priceBefore,
+    priceAfter,
+    impactPp: Math.abs(priceAfter - priceBefore) * 100,
     premium,
     premiumMicro,
-    capped: !affordable,
-    efficiency: premium > 0 ? delivered / premium : 0,
+    payout: delivered,
+    tokens: delivered,
+    efficiency: delivered > 0 ? premium / delivered : 0,
     premiumOfMargin: margin > 0 ? premium / margin : 0,
-    capacity: capacityTokens,
+    gapPct,
+    coversLiquidation: covers,
+    capped: !affordable,
+    capReason: affordable ? undefined : "depth",
+    shape: shapeOf(gapPct, p.side, covers),
+    days: Math.max(0, (m.endTs - nowSecs) / 86400),
+    depthLimit,
   };
+}
+
+/** Maturity bucket label, e.g. "24h", "3d", "7d", "12d". */
+export function maturityLabel(days: number): string {
+  if (days < 1.6) return "24h";
+  return `${Math.round(days)}d`;
+}
+
+/** Group options by expiry, nearest first; keep the best option per shape. */
+export function ladder(options: CoverOption[]): {
+  key: string;
+  label: string;
+  days: number;
+  options: CoverOption[];
+}[] {
+  const groups = new Map<number, CoverOption[]>();
+  for (const o of options) {
+    const key = Math.round(o.endTs / 3600);
+    const list = groups.get(key) ?? [];
+    list.push(o);
+    groups.set(key, list);
+  }
+  return [...groups.entries()]
+    .map(([key, list]) => {
+      list.sort((a, b) => a.strike - b.strike);
+      const days = Math.min(...list.map((o) => o.days));
+      return { key: String(key), label: maturityLabel(days), days, options: list };
+    })
+    .sort((a, b) => a.days - b.days);
+}
+
+/**
+ * The three cards for one maturity: tight (at the liquidation price), standard
+ * (a few % inside it, cheaper but a gap), wide (far inside, cheapest), and the
+ * over-protected strike when a market sits on the far side.
+ */
+export function ladderCards(options: CoverOption[], side: Side): CoverOption[] {
+  const sorted = [...options].sort((a, b) =>
+    side === "long" ? b.strike - a.strike : a.strike - b.strike,
+  );
+  const tight = sorted.find((o) => o.shape === "tight");
+  const standard = sorted.find((o) => o.shape === "standard");
+  const wide = sorted.find((o) => o.shape === "wide");
+  const over = sorted.find((o) => o.shape === "over");
+  const out: CoverOption[] = [];
+  for (const o of [tight, standard, wide, over]) if (o && !out.includes(o)) out.push(o);
+  // Always offer at least two choices so the trade-off is visible.
+  for (const o of sorted) {
+    if (out.length >= 2) break;
+    if (!out.includes(o)) out.push(o);
+  }
+  return out;
+}
+
+/** Cheapest full-protection option: the default the hero points at. */
+export function bestCover(options: CoverOption[], targetPayout = 0): CoverOption | null {
+  const full = options.filter(
+    (o) => o.coversLiquidation && !o.capped && o.payout >= Math.max(1, targetPayout * 0.9),
+  );
+  const tight = full.filter((o) => o.shape === "tight");
+  const pick = (tight.length > 0 ? tight : full).sort(
+    (a, b) => a.efficiency - b.efficiency || a.days - b.days,
+  );
+  if (pick[0]) return pick[0];
+  const partial = options.filter((o) => o.coversLiquidation && o.payout > 0);
+  return partial.sort((a, b) => a.efficiency - b.efficiency)[0] ?? null;
 }
 
 /** PnL at expiry across a price range: unprotected vs protected. */
 export function payoffSeries(
   p: Position,
-  plan: Pick<CoverPlan, "strike" | "payout" | "premium" | "side">,
+  plan: Pick<CoverOption, "strike" | "payout" | "premium" | "side">,
   from: number,
   to: number,
   steps = 60,
@@ -151,8 +315,7 @@ export function payoffSeries(
   for (let i = 0; i <= steps; i++) {
     const price = from + ((to - from) * i) / steps;
     const naked = perpPnl(p, price);
-    // The cover pays when the expiry price ends past the strike on the losing side.
-    const wins = plan.side === "long" ? price < plan.strike : price > plan.strike;
+    const wins = p.side === "long" ? price < plan.strike : price > plan.strike;
     const covered = naked + (wins ? plan.payout : 0) - plan.premium;
     out.push({ price, naked, covered });
   }

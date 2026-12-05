@@ -74,3 +74,47 @@ premium            = AMM quote for that many NO tokens (2% fee included)
 The payoff chart in the app plots `perp PnL + cover payout − premium` at expiry, floored at
 `−margin`, so you can see exactly where the floor sits. It is a floor, not a smooth hedge: below
 the strike the covered and uncovered curves differ by a constant.
+
+## 8. v2 limits: price is time, depth is a cap, and the app says both
+
+**The premium is mostly time.** Same position, same 10x long at $57.44 (liquidation $51.94),
+measured on devnet on 5 Dec 2026:
+
+| Maturity | Cheapest full cover | Premium per $1 of margin |
+| --- | --- | --- |
+| 24h | NO on SOL ≥ $51 | 1.8¢ |
+| 48h | NO on SOL ≥ $52 (at the liquidation price) | **8.5¢** |
+| 7d | NO on SOL ≥ $51.5 | 20.8¢ |
+| 12d | NO on SOL ≥ $52 | 30.4¢ |
+
+Twelve days of protection genuinely costs six times a two-day cover; that is the market's implied
+probability, not a UI choice. The app therefore defaults to the **cheapest full cover** and shows the
+ladder, so the trade-off between money and time is visible instead of hidden.
+
+**One buy takes at most 3% of the market's reserve on the side it buys**, and a cover's payout is
+capped at **$250**. That is what stops a demo purchase from wrecking the market for the next visitor
+(the v1 app once moved a 52.5 market from 95% to 18% YES with a single $40 buy). When the cap binds,
+the card says "depth cap — partial cover" rather than pretending the full payout is available. The
+app also prints the **price impact** of the exact trade (`YES 92.8% → 90.6%, 2.2%p`) before you buy.
+
+**The strike is a grid.** A long's cover must sit at or above the liquidation price; a strike below it
+leaves the band between the two uncovered, which the app prices and labels ("Gap cover"). The keeper
+opens strikes around spot (±10%); a liquidation far from spot needs a market opened for it.
+
+**Live positions are read from Jupiter Perps only.** `GET perps-api.jup.ag/v1/positions` is public
+and key-free; Parachute parses `sizeTokenAmount`, `collateralUsd`, `entryPriceUsd`, `leverage` and
+`liquidationPriceUsd` and uses the exchange's own liquidation price when present. Phoenix and Drift
+have no public position API we could verify, so they are a roadmap item, and the manual form plus the
+presets always remain as the fallback. The read path was verified empty-wallet end-to-end in the
+browser; a populated live position could not be verified here because this build holds no mainnet
+perp position, and Parachute never opens one with real money.
+
+**The keeper, not an oracle, settles.** The resolution rule is public and mechanical
+(`Pyth SOL/USD < strike → NO`), the price is read from the on-chain Pyth account, and every
+settlement is in `docs/resolutions.json` with its transaction. A decentralized oracle adapter is the
+roadmap, not a claim.
+
+**The front tier is SOL-bound.** A new devnet market costs ~0.028 SOL of rent, and the public
+proof-of-work faucet was empty on 5 Dec 2026. The six long-dated markets (2026-12-17 expiry) are
+therefore the guaranteed tier through judging; short-dated (24–48h) markets are opened by the keeper
+when the builder has the SOL, which is what keeps the first screen at 8.5¢ instead of 30¢.

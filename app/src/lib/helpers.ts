@@ -103,6 +103,61 @@ function curveOut(s: MarketState, dir: SwapDirection, dIn: number): number {
   }
 }
 
+/** YES price in [0,1] from reserves (post-accrual). */
+export function priceFromReserves(x: number, y: number, lEff: number): number {
+  return lEff > 0 ? capitalPhi((y - x) / lEff) : 0.5;
+}
+
+/**
+ * The market state after `amountIn` of `direction`, so a UI can show the price
+ * impact of the trade it is about to send (the program computes the same thing).
+ */
+export function stateAfter(
+  m: MarketAccount,
+  direction: SwapDirection,
+  amountIn: number,
+  now = nowSecs(),
+): { x: number; y: number; price: number } {
+  const s = marketState(m, now);
+  const usdcIn = direction === "usdcToYes" || direction === "usdcToNo";
+  const feeIn = usdcIn ? Math.floor((amountIn * FEE_BPS) / 10_000) : 0;
+  const dIn = amountIn - feeIn;
+  let x = s.x;
+  let y = s.y;
+  switch (direction) {
+    case "usdcToYes":
+      x = xFromY(y + dIn, s.lEff);
+      y = y + dIn;
+      break;
+    case "usdcToNo":
+      x = x + dIn;
+      y = yFromX(x, s.lEff);
+      break;
+    case "yesToNo":
+      x = x + dIn;
+      y = yFromX(x, s.lEff);
+      break;
+    case "noToYes":
+      y = y + dIn;
+      x = xFromY(y, s.lEff);
+      break;
+    case "yesToUsdc": {
+      const y2 = y - s.lEff * base(Math.max(-Z_CLAMP, Math.min(Z_CLAMP, (y - x - dIn) / s.lEff)));
+      x = x + dIn;
+      y = y2;
+      break;
+    }
+    case "noToUsdc": {
+      const z = Math.max(-Z_CLAMP, Math.min(Z_CLAMP, (y - x + dIn) / s.lEff));
+      const x2 = x - s.lEff * (base(z) - z);
+      y = y + dIn;
+      x = x2;
+      break;
+    }
+  }
+  return { x, y, price: priceFromReserves(x, y, s.lEff) };
+}
+
 export interface SwapQuote {
   /** What the user receives, raw 6-dp units (net of the 2% fee). */
   out: number;
