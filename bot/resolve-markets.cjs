@@ -14,6 +14,7 @@
  * Env: BUILDER_KEYPAIR, RPC_URL, PRICE_RPC, DRY_RUN=1
  */
 const fs = require("fs");
+const path = require("path");
 const {
   RPC,
   loadWallet,
@@ -26,6 +27,7 @@ const {
 } = require("./lib/common.cjs");
 
 const DRY_RUN = process.env.DRY_RUN === "1";
+const LEDGER_PATH = process.env.LEDGER_PATH || "docs/resolutions.json";
 const GRACE_SECS = Number(process.env.GRACE_SECS || 20);
 
 function strikeFromName(rawName) {
@@ -99,9 +101,38 @@ async function main() {
   }
 
   writeCatalog(catalog);
+  appendLedger(results, pyth);
   const summary = { at: new Date().toISOString(), spot: pyth.price, actions: results.length, results };
   fs.appendFileSync("bot/last-resolve.json", JSON.stringify(summary) + "\n");
   console.log(JSON.stringify(summary));
+}
+
+/** Public settlement ledger the app links to: what price, what side, which tx. */
+function appendLedger(results, pyth) {
+  if (DRY_RUN || results.length === 0) return;
+  let ledger = [];
+  try {
+    ledger = JSON.parse(fs.readFileSync(LEDGER_PATH, "utf8"));
+  } catch {
+    ledger = [];
+  }
+  for (const r of results) {
+    if (!r.resolveSig) continue;
+    ledger.push({
+      at: new Date().toISOString(),
+      marketId: r.marketId,
+      strike: r.strike,
+      pythSolUsd: r.pyth,
+      pythAccount: "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
+      winningSide: r.side,
+      rule: "SOL/USD (Pyth) < strike -> NO, else YES",
+      resolveSig: r.resolveSig,
+      withdrawSig: r.withdrawSig || null,
+    });
+  }
+  fs.mkdirSync(require("path").dirname(LEDGER_PATH), { recursive: true });
+  fs.writeFileSync(LEDGER_PATH, JSON.stringify(ledger.slice(-200), null, 2) + "\n");
+  console.log(`ledger updated (${ledger.length} settlements) -> ${LEDGER_PATH}`);
 }
 
 /** Withdraw the keeper's LP and claim residuals so mUSDC is available again. */

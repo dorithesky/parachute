@@ -107,7 +107,7 @@ export function buildCoverPlan(
 
   // Binary search the USDC input that buys `tokens` (quote includes the 2% fee).
   let lo = 0;
-  let hi = 20_000_000; // 20 mUSDC ceiling: deeper sizes need a deeper market
+  let hi = 40_000_000; // 40 mUSDC ceiling: deeper sizes need a deeper market
   for (let i = 0; i < 40; i++) {
     const mid = Math.floor((lo + hi) / 2);
     let out = 0;
@@ -119,8 +119,8 @@ export function buildCoverPlan(
     if (out < tokens * 1_000_000) lo = mid + 1;
     else hi = mid;
   }
-  const affordable = hi < 20_000_000;
-  const premiumMicro = affordable ? hi : 20_000_000;
+  const affordable = hi < 40_000_000;
+  const premiumMicro = affordable ? hi : 40_000_000;
   const premium = premiumMicro / 1_000_000;
   const delivered = quote(direction, premiumMicro).out / 1_000_000;
 

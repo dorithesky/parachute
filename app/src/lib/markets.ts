@@ -28,7 +28,9 @@ export async function loadCatalog(): Promise<CatalogEntry[]> {
   if (!res.ok) return [];
   const body = await res.json();
   const list: CatalogEntry[] = Array.isArray(body) ? body : body.markets ?? [];
-  return list.filter((m) => Number.isFinite(m.marketId) && Number.isFinite(m.strike));
+  return list.filter(
+    (m) => Number.isFinite(m.marketId) && Number.isFinite(m.strike) && !(m as any).hidden,
+  );
 }
 
 export async function loadLiveMarkets(client: PmAmmClient): Promise<LiveMarket[]> {
@@ -42,6 +44,10 @@ export async function loadLiveMarkets(client: PmAmmClient): Promise<LiveMarket[]
     if (!account) return;
     out.push({
       ...entry,
+      endTs: account.endTs.toNumber(), // the chain is the source of truth for expiry
+      name: Buffer.from(account.name as unknown as number[])
+        .toString("utf8")
+        .replace(/\u0000/g, ""),
       pda: pdas[i],
       account,
       state: marketState(account),
@@ -52,7 +58,7 @@ export async function loadLiveMarkets(client: PmAmmClient): Promise<LiveMarket[]
 
 export function liveOnly(markets: LiveMarket[], nowSecs = Date.now() / 1000): LiveMarket[] {
   return markets
-    .filter((m) => !m.state.resolved && m.state.secondsLeft > 30 && m.endTs === m.account.endTs.toNumber())
+    .filter((m) => !m.state.resolved && m.state.secondsLeft > 30)
     .sort((a, b) => a.strike - b.strike);
 }
 

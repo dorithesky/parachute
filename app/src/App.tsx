@@ -31,7 +31,7 @@ const PRESETS: { label: string; pos: Omit<Position, "entry"> }[] = [
 ];
 
 export default function App() {
-  const { client, publicKey, balances, status, error, refresh } = useBurnerWallet({
+  const { client, publicKey, balances, status, error, refresh, reset } = useBurnerWallet({
     storageKey: "parachute-burner",
   });
 
@@ -142,7 +142,7 @@ export default function App() {
       const capacity = quoteSwap(
         selected.account,
         side === "long" ? "usdcToNo" : "usdcToYes",
-        20_000_000,
+        40_000_000,
       ).out;
       return buildCoverPlan(position, selected.strike, quote, capacity / 1_000_000);
     } catch {
@@ -233,7 +233,10 @@ export default function App() {
               {spot?.source === "pyth-onchain" ? "Pyth on-chain" : "ticker"}
             </span>
           </div>
-          <div className="wallet" title={publicKey?.toBase58()}>
+          <div
+            className="wallet"
+            title={`${publicKey?.toBase58() ?? ""} · ${balances?.sol?.toFixed(3) ?? "0"} SOL`}
+          >
             <span className="dot" data-status={status} />
             {status === "ready" ? (
               <>
@@ -241,9 +244,14 @@ export default function App() {
                 <span className="wallet-addr">{walletLabel}</span>
               </>
             ) : status === "error" ? (
-              <span className="wallet-amt">faucet: {error?.slice(0, 28)}</span>
+              <>
+                <span className="wallet-amt">wallet: {error?.slice(0, 34)}</span>
+                <button className="mini" onClick={reset}>
+                  New wallet
+                </button>
+              </>
             ) : (
-              <span className="wallet-amt">setting up wallet…</span>
+              <span className="wallet-amt">funding demo wallet…</span>
             )}
           </div>
         </div>
@@ -400,6 +408,11 @@ export default function App() {
                   </div>
                 </div>
 
+                <p className="muted small cap">
+                  Liquidity now: this market can pay out about {fmtUsd(plan.capacity, 0)} to cover
+                  buyers ({fmtPct(selected.state.price, 0)} YES / {fmtPct(1 - selected.state.price, 0)} NO).
+                </p>
+
                 {plan.capped && (
                   <p className="note warn">
                     This market can pay out {fmtUsd(plan.payout, 2)} right now — the pool depth caps
@@ -473,7 +486,7 @@ export default function App() {
             <h2>Live cover markets</h2>
             <span className="muted small">
               created and resolved on-chain by{" "}
-              <a href={`${REPO_URL}/actions`} target="_blank" rel="noreferrer">
+              <a href={`${REPO_URL}/blob/main/bot/resolve-markets.cjs`} target="_blank" rel="noreferrer">
                 the keeper
               </a>{" "}
               · builder {BUILDER.toBase58().slice(0, 4)}…{BUILDER.toBase58().slice(-4)}
@@ -580,7 +593,8 @@ export default function App() {
             </li>
             <li>
               After expiry the resolver reads the <strong>Pyth SOL/USD account on-chain</strong>, not
-              an API, and calls <code>resolveMarket</code>. Every run is a public GitHub Actions log.
+              an API, and calls <code>resolveMarket</code>. Every settlement goes into a public
+              ledger with the price it read and the transaction.
             </li>
             <li>
               Winners press Claim: 1 token = 1 mUSDC, paid by the pm-AMM vault with an on-chain
@@ -591,8 +605,8 @@ export default function App() {
             <a href={SOLSCAN_ACCOUNT(PROGRAM_ID.toBase58())} target="_blank" rel="noreferrer">
               pm-AMM program ↗
             </a>
-            <a href={`${REPO_URL}/actions`} target="_blank" rel="noreferrer">
-              resolver logs ↗
+            <a href={`${REPO_URL}/blob/main/docs/resolutions.json`} target="_blank" rel="noreferrer">
+              settlement ledger ↗
             </a>
             <a href={REPO_URL} target="_blank" rel="noreferrer">
               source ↗

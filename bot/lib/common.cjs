@@ -49,8 +49,8 @@ async function readPythSol() {
  * over from there — this only decides where the market opens.
  */
 function seedPriceBps(spot, strike, daysToExpiry) {
-  const sigma = 0.9;
-  const t = Math.max(daysToExpiry, 1 / 48);
+  const sigma = 0.9; // annualised vol
+  const t = Math.max(daysToExpiry / 365, 1 / (48 * 365)); // years
   const z = Math.log(spot / strike) / (sigma * Math.sqrt(t));
   const p = normalCdf(z);
   return Math.min(9500, Math.max(500, Math.round(p * 10000)));

@@ -14,6 +14,7 @@ import type { PmAmmClient } from "@pm-amm/sdk";
 import {
   DEVNET,
   type Balances,
+  chooseDemoBurner,
   createBurnerClient,
   ensureFunded,
   exportBurner,
@@ -34,7 +35,16 @@ export function useBurnerWallet(opts: { storageKey?: string; rpc?: string } = {}
   const [error, setError] = useState<string | null>(null);
 
   // localStorage only exists in the browser: create/load after mount (SSR-safe).
-  useEffect(() => setKeypair(loadOrCreateBurner(storageKey)), [storageKey]);
+  // The first visit picks a pre-funded devnet demo wallet (see chooseDemoBurner).
+  useEffect(() => {
+    let cancelled = false;
+    chooseDemoBurner(connection, storageKey).then((kp) => {
+      if (!cancelled) setKeypair(kp);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [connection, storageKey]);
 
   const client: PmAmmClient | null = useMemo(
     () => (keypair ? createBurnerClient(connection, keypair) : null),
@@ -49,9 +59,13 @@ export function useBurnerWallet(opts: { storageKey?: string; rpc?: string } = {}
     ensureFunded(connection, keypair.publicKey).then(({ balances, fund }) => {
       if (cancelled) return;
       setBalances(balances);
-      const empty = balances.sol === 0 || balances.usdc === 0;
-      if (fund && !fund.funded && empty) {
-        setError(fund.reason);
+      const noFee = balances.sol < 0.0005;
+      const noUsdc = balances.usdc < 5;
+      if (noFee) {
+        setError("this demo wallet is out of devnet SOL for fees — press New wallet");
+        setStatus("error");
+      } else if (noUsdc && fund && !fund.funded) {
+        setError(`faucet: ${fund.reason} — press New wallet, or retry in a minute`);
         setStatus("error");
       } else {
         setError(null);
@@ -88,7 +102,8 @@ export function useBurnerWallet(opts: { storageKey?: string; rpc?: string } = {}
     /** Drop this wallet and start over with a new, freshly funded one. */
     reset: () => {
       resetBurner(storageKey);
-      setKeypair(loadOrCreateBurner(storageKey));
+      setStatus("loading");
+      chooseDemoBurner(connection, storageKey).then(setKeypair);
     },
   };
 }

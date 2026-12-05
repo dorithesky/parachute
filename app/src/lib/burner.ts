@@ -53,6 +53,49 @@ export function loadOrCreateBurner(storageKey = DEFAULT_KEY): Keypair {
   return kp;
 }
 
+/**
+ * A demo wallet for this visitor.
+ *
+ * The pm-AMM faucet hands out mUSDC reliably but its devnet SOL reserve is not
+ * always stocked, and a wallet with no SOL cannot pay a fee. So the app ships a
+ * small pool of devnet wallets that already hold a little SOL; each visitor is
+ * given one (its secret is saved locally), and the pm-AMM faucet tops up the
+ * mUSDC. Public, worthless, devnet-only — the pool file is in the repo.
+ */
+export async function chooseDemoBurner(
+  connection: Connection,
+  storageKey = DEFAULT_KEY,
+): Promise<Keypair> {
+  const saved = localStorage.getItem(storageKey);
+  if (saved) {
+    try {
+      return Keypair.fromSecretKey(bs58.decode(saved));
+    } catch {
+      /* fall through */
+    }
+  }
+  try {
+    const res = await fetch(`${import.meta.env.BASE_URL}burner-pool.json`, { cache: "no-store" });
+    const body = await res.json();
+    const list: string[] = Array.isArray(body?.wallets) ? body.wallets : [];
+    const start = Math.floor(Math.random() * Math.max(list.length, 1));
+    for (let i = 0; i < Math.min(list.length, 5); i++) {
+      const secret = list[(start + i) % list.length];
+      const kp = Keypair.fromSecretKey(bs58.decode(secret));
+      const lamports = await connection.getBalance(kp.publicKey).catch(() => 0);
+      if (lamports > 0.002 * LAMPORTS_PER_SOL) {
+        localStorage.setItem(storageKey, secret);
+        return kp;
+      }
+    }
+  } catch {
+    /* pool unavailable: fall back to a fresh wallet */
+  }
+  const kp = Keypair.generate();
+  localStorage.setItem(storageKey, bs58.encode(kp.secretKey));
+  return kp;
+}
+
 /** Base58 secret key: importable in Phantom / Solflare, or on another device. */
 export function exportBurner(storageKey = DEFAULT_KEY): string | null {
   return localStorage.getItem(storageKey);

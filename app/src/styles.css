@@ -395,6 +395,9 @@ label {
   opacity: 0.55;
   cursor: default;
 }
+.cap {
+  margin: 0 0 4px;
+}
 .note {
   font-size: 12.5px;
   line-height: 1.5;

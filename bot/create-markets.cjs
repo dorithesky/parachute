@@ -54,11 +54,13 @@ async function main() {
     if (!m) continue;
     const endTs = m.endTs.toNumber();
     if (!m.resolved && endTs > Date.now() / 1000) live.push({ ...entry, endTs });
+    else if (m.resolved && !entry.hidden) { entry.hidden = true; } // archived: settled, drop from the app
     await sleep(120);
   }
-  console.log(`catalogue: ${catalog.length} markets, ${live.length} live`);
+  const visibleLive = live.filter((m) => !m.hidden);
+  console.log(`catalogue: ${catalog.length} markets, ${visibleLive.length} live (+${live.length - visibleLive.length} archived)`);
 
-  const toCreate = Math.max(0, MIN_LIVE - live.length);
+  const toCreate = Math.max(0, MIN_LIVE - visibleLive.length);
   const now = Math.floor(Date.now() / 1000);
   const endTs = now + EXPIRY_HOURS * 3600;
   const endIso = new Date(endTs * 1000).toISOString().slice(0, 10);
@@ -66,7 +68,7 @@ async function main() {
   const candidates = [];
   for (const mult of GRID) {
     const strike = roundStrike(pyth.price * mult);
-    if (live.some((m) => Math.abs(m.strike - strike) < 0.25)) continue;
+    if (visibleLive.some((m) => Math.abs(m.strike - strike) < 0.6)) continue;
     candidates.push({ strike, mult });
   }
   // Nearest-to-spot first: the strikes most positions actually need.

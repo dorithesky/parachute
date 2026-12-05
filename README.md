@@ -66,7 +66,11 @@ for a **short expiry**, and the seller must be able to be solvent. The pm-AMM gi
 - Every market is a real pm-AMM market: `createMarket`, `swap`, `resolveMarket`, `claimWinnings`,
   and LP recycling (`withdrawLiquidity`, `claimLpResiduals`) after settlement.
 - The resolver reads Pyth's `PriceUpdateV2` SOL/USD account and settles mechanically:
-  `SOL < strike → NO`, otherwise `YES`. Every run is a public GitHub Actions log.
+  `SOL < strike → NO`, otherwise `YES`. Every settlement is appended to
+  [`docs/resolutions.json`](docs/resolutions.json) with the price it read and the transaction
+  signature, and the whole keeper is in [`bot/`](bot/). (The GitHub Actions definitions are in
+  [`ci/`](ci/) — this repository's push credential cannot create files under `.github/workflows/`,
+  so the keeper currently runs on a schedule outside Actions. See `ci/README.md`.)
 
 B1 gate evidence (a full create → buy cover → resolve → claim, including a payout of 5.67 mUSDC
 on a winning cover): [`docs/b1-gate.json`](docs/b1-gate.json).
