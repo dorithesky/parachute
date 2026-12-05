@@ -28,7 +28,7 @@ export interface CrashData {
  * is a MODEL (5¢ per $1 of margin, the app's short-dated quote that day) — the
  * label says so, and the price line is real market data.
  */
-export function CrashSim() {
+export function CrashSim({ onOpenReplay }: { onOpenReplay?: () => void }) {
   const [data, setData] = useState<CrashData | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -61,6 +61,11 @@ export function CrashSim() {
         <h2>What Dec 4–5 did to a 10x long</h2>
         <span className="muted small">real SOL/USD candles · cover cost is a model</span>
       </div>
+      {onOpenReplay && (
+        <button className="mini replay-open" onClick={onOpenReplay}>
+          Open the 1-minute replay · three liquidation prices inside one candle →
+        </button>
+      )}
       {err && <p className="muted small">simulator unavailable ({err})</p>}
       {!err && !data && <p className="muted small">loading candles…</p>}
       {data && geom && (

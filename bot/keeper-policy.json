@@ -1,0 +1,6 @@
+{
+  "_doc": "Opener policy read by create-markets.cjs. During 2026-12-06..12-15 (judging) the keeper must never open a market on its own: slots A/B are opened by hand with --force, and that is recorded in bot/last-create.json.",
+  "frontEnabled": false,
+  "minSol": 0.0312,
+  "settleReserve": 0.0034
+}

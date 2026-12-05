@@ -7,10 +7,19 @@
  *  - a pasted address, for a visitor who does not want to connect.
  *
  * Positions come from Jupiter Perps (mainnet public API, CORS-enabled, no key).
+ * The response is parsed by `positions.parse.ts`, which owns the field mapping
+ * and the schema-change detection; this file only does the fetching.
  * Parachute's cover markets are devnet pm-AMM markets; the app never touches
  * mainnet funds — it only reads the position so the cover can be sized to it.
  */
-import { liqPrice, type Position, type Side } from "./cover";
+import { liqPrice, type Position } from "./cover";
+import {
+  parseJupiterPositions,
+  toPosition,
+  type ParsedPositions,
+  type PerpLeg,
+  type SchemaState,
+} from "./positions.parse";
 
 export type WalletKind = "phantom" | "solflare" | "backpack";
 
@@ -62,18 +71,11 @@ export async function disconnectInjected(wallet: InjectedWallet): Promise<void> 
 
 // ---- Jupiter Perps ---------------------------------------------------------
 
-const JUP_POSITIONS = "https://perps-api.jup.ag/v1/positions";
-const JUP_STATS = "https://perps-api.jup.ag/v1/market-stats?mint=So11111111111111111111111111111111111111112";
-
-/** Raw USD values come back as strings scaled by 1e6. */
-function usd(v: unknown): number {
-  const n = typeof v === "string" ? Number(v) : typeof v === "number" ? v : NaN;
-  return Number.isFinite(n) ? n / 1e6 : NaN;
-}
-function num(v: unknown): number {
-  const n = typeof v === "string" ? Number(v) : typeof v === "number" ? v : NaN;
-  return Number.isFinite(n) ? n : NaN;
-}
+export const JUP_POSITIONS = "https://perps-api.jup.ag/v1/positions";
+export const JUP_STATS =
+  "https://perps-api.jup.ag/v1/market-stats?mint=So11111111111111111111111111111111111111112";
+/** The leaderboard the Watch-a-trader rail is built from. */
+export const JUP_TOP_TRADERS = "https://perps-api.jup.ag/v1/top-traders";
 
 export interface PerpPosition extends Position {
   positionPubkey: string;
@@ -86,51 +88,53 @@ export interface PerpPosition extends Position {
   leverageFromExchange: number;
 }
 
-function toPosition(raw: any, markFallback: number): PerpPosition | null {
-  const asset = String(raw?.asset ?? "").toUpperCase();
-  if (asset !== "SOL") return null;
-  const side: Side = raw?.side === "short" ? "short" : "long";
-  const entry = usd(raw?.entryPriceUsd);
-  const liqUsd = usd(raw?.liquidationPriceUsd);
-  const sizeToken = num(raw?.sizeTokenAmount) / 1e9; // SOL custody, 9 dp
-  const sizeUsd = usd(raw?.sizeUsd);
-  const collateral = usd(raw?.collateralUsd);
-  const leverage = num(raw?.leverage) || (collateral > 0 ? sizeUsd / collateral : NaN);
-  const size = Number.isFinite(sizeToken) && sizeToken > 0 ? sizeToken : sizeUsd / (entry || markFallback);
-  if (!(entry > 0) || !(size > 0)) return null;
-  return {
-    side,
-    entry,
-    size,
-    leverage: Number.isFinite(leverage) && leverage > 0 ? leverage : sizeUsd / collateral,
-    liqOverride: liqUsd > 0 ? liqUsd : undefined,
-    marginOverride: collateral > 0 ? collateral : undefined,
-    source: "Jupiter Perps",
-    positionPubkey: String(raw?.positionPubkey ?? ""),
-    asset,
-    sizeUsd,
-    collateralUsd: collateral,
-    markPriceUsd: usd(raw?.markPriceUsd) || markFallback,
-    liqUsd,
-    pnlPct: num(raw?.pnlAfterFeesPct),
-    leverageFromExchange: leverage,
-  };
-}
-
 export interface PositionLookup {
   ok: boolean;
   positions: PerpPosition[];
+  /** SOL-PERP legs exactly as parsed (kept for the developer panel). */
+  legs: PerpLeg[];
+  /** Positions on BTC/ETH inside the same wallet, filtered out of the ladder. */
+  otherAssets: { symbol: string; side: "long" | "short"; liq: number }[];
   mark: number;
   error?: string;
   /** True when the API answered for this wallet (even with no positions). */
   answered: boolean;
+  /** "ok" | "changed" | "empty" — see positions.parse.ts. */
+  schema: SchemaState;
+  schemaNote?: string;
+  /** When the answer arrived, so a card can say "read at 21:04:12". */
+  readAt: string;
+  /** The address this answer belongs to. */
+  address: string;
 }
 
-/** Read SOL-PERP positions for an address (no signature, no key). */
-export async function fetchJupiterPositions(address: string): Promise<PositionLookup> {
+/**
+ * Read SOL-PERP positions for an address (no signature, no key).
+ *
+ * `fetchImpl` is injectable so the parser can be exercised against the live API
+ * from a test without a browser.
+ */
+export async function fetchJupiterPositions(
+  address: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<PositionLookup> {
+  const readAt = new Date().toISOString();
+  const empty = (error: string, mark = NaN): PositionLookup => ({
+    ok: false,
+    positions: [],
+    legs: [],
+    otherAssets: [],
+    mark,
+    answered: false,
+    error,
+    schema: "changed",
+    readAt,
+    address,
+  });
+
   let mark = NaN;
   try {
-    const s = await fetch(JUP_STATS, { cache: "no-store" });
+    const s = await fetchImpl(JUP_STATS, { cache: "no-store" });
     if (s.ok) {
       const b = await s.json();
       mark = Number(b?.price) || NaN;
@@ -138,28 +142,28 @@ export async function fetchJupiterPositions(address: string): Promise<PositionLo
   } catch {
     /* stats are only a fallback price */
   }
+
   try {
-    const res = await fetch(`${JUP_POSITIONS}?walletAddress=${encodeURIComponent(address)}`, {
+    const res = await fetchImpl(`${JUP_POSITIONS}?walletAddress=${encodeURIComponent(address)}`, {
       cache: "no-store",
     });
-    if (!res.ok) {
-      return { ok: false, positions: [], mark, answered: false, error: `Jupiter API ${res.status}` };
-    }
+    if (!res.ok) return empty(`Jupiter API ${res.status}`, mark);
     const body = await res.json();
-    const list: any[] = Array.isArray(body?.dataList) ? body.dataList : [];
-    const positions = list
-      .map((raw) => toPosition(raw, mark))
-      .filter((p): p is PerpPosition => p !== null)
-      .sort((a, b) => b.sizeUsd - a.sizeUsd);
-    return { ok: true, positions, mark, answered: true };
-  } catch (e: any) {
+    const parsed: ParsedPositions = parseJupiterPositions(body);
     return {
-      ok: false,
-      positions: [],
+      ok: parsed.schema !== "changed",
+      positions: parsed.legs.map(toPosition),
+      legs: parsed.legs,
+      otherAssets: parsed.otherAssets,
       mark,
-      answered: false,
-      error: e?.message ? String(e.message).slice(0, 120) : "Jupiter API unreachable",
+      answered: true,
+      schema: parsed.schema,
+      schemaNote: parsed.schemaNote,
+      readAt,
+      address,
     };
+  } catch (e: any) {
+    return empty(e?.message ? String(e.message).slice(0, 120) : "Jupiter API unreachable", mark);
   }
 }
 

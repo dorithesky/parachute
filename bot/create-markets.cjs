@@ -14,6 +14,11 @@
  *
  * Env: BUILDER_KEYPAIR, RPC_URL, PRICE_RPC,
  *      FRONT_HOURS=48 FRONT_SEED=400 FRONT_WITHIN_HOURS=36 MIN_SOL=0.03
+ *
+ * Policy: `bot/keeper-policy.json` decides whether the automatic opener may run
+ * at all. `frontEnabled=false` (the judging window 2026-12-06..12-15) means the
+ * keeper settles, archives and reports but never opens a market; slots A/B are
+ * opened by hand with `--force`, and that is written to bot/last-create.json.
  */
 const fs = require("fs");
 const {
@@ -29,10 +34,30 @@ const {
   Connection,
 } = require("./lib/common.cjs");
 
+const POLICY_PATH = process.env.KEEPER_POLICY || "bot/keeper-policy.json";
+/** The opener policy, or a fail-closed default when the file is unreadable. */
+function readPolicy() {
+  const fallback = { frontEnabled: false, minSol: 0.0312, settleReserve: 0.0034 };
+  try {
+    const body = JSON.parse(fs.readFileSync(POLICY_PATH, "utf8"));
+    return {
+      frontEnabled: body.frontEnabled === true,
+      minSol: Number.isFinite(body.minSol) ? body.minSol : fallback.minSol,
+      settleReserve: Number.isFinite(body.settleReserve)
+        ? body.settleReserve
+        : fallback.settleReserve,
+      source: POLICY_PATH,
+    };
+  } catch (e) {
+    return { ...fallback, source: `${POLICY_PATH} (missing — fail-closed)` };
+  }
+}
+const POLICY = readPolicy();
+const FORCE = process.argv.includes("--force");
 const FRONT_HOURS = Number(process.env.FRONT_HOURS || 48);
 const FRONT_SEED = Number(process.env.FRONT_SEED || 400);
 const FRONT_WITHIN_HOURS = Number(process.env.FRONT_WITHIN_HOURS || 36);
-const MIN_SOL = Number(process.env.MIN_SOL || 0.026);
+const MIN_SOL = Number(process.env.MIN_SOL || POLICY.minSol);
 const MMR = 0.005;
 
 const roundStrike = (p) => Math.ceil(p * 2) / 2; // up to the nearest $0.50
@@ -75,6 +100,31 @@ async function main() {
       Number.isFinite(hoursToNext) ? hoursToNext.toFixed(1) + "h" : "none"
     }`,
   );
+
+  // Policy gate: during the judging window the keeper never opens on its own.
+  if (!POLICY.frontEnabled && !FORCE) {
+    console.log(
+      `opener disabled by ${POLICY.source} (frontEnabled=false) — no market opened. ` +
+        `Slots A/B use --force. Next expiry in ${
+          Number.isFinite(hoursToNext) ? hoursToNext.toFixed(1) + "h" : "none"
+        }.`,
+    );
+    writeCatalog(catalog);
+    fs.appendFileSync(
+      "bot/last-create.json",
+      JSON.stringify({
+        at: new Date().toISOString(),
+        spot: pyth.price,
+        live: visible.length,
+        sol,
+        usdc,
+        opened: false,
+        reason: "policy:frontEnabled=false",
+      }) + "\n",
+    );
+    return;
+  }
+  if (FORCE) console.log(`--force: bypassing keeper-policy (${POLICY.source}) for one manual create`);
 
   // Front tier: only when nothing short-dated is live.
   if (hoursToNext >= FRONT_WITHIN_HOURS) {
@@ -121,7 +171,15 @@ async function main() {
 
   // Archive anything resolved/expired, keep the catalogue tidy.
   writeCatalog(catalog);
-  const summary = { at: new Date().toISOString(), spot: pyth.price, live: visible.length, sol, usdc };
+  const summary = {
+    at: new Date().toISOString(),
+    spot: pyth.price,
+    live: visible.length,
+    sol,
+    usdc,
+    forced: FORCE || undefined,
+    policy: POLICY.source,
+  };
   fs.appendFileSync("bot/last-create.json", JSON.stringify(summary) + "\n");
   console.log(JSON.stringify(summary));
 }

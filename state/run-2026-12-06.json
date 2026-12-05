@@ -1,0 +1,24 @@
+{
+  "generatedAt": "2026-12-05T20:32:27.887Z",
+  "git": {
+    "head": "32c601e",
+    "dirty": false
+  },
+  "node": "v22.14.0",
+  "gateG0": {
+    "jupCount": 3,
+    "jupOk": true,
+    "coinbaseCandles": 350,
+    "coinbaseLast": [
+      1796502660,
+      56.47,
+      56.5,
+      56.47,
+      56.5,
+      4.62183935
+    ],
+    "builderLamports": 27773825,
+    "builderSol": 0.027773825,
+    "slot": 529864407
+  }
+}

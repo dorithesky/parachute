@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test src/lib/cover.test.ts"
+    "test": "node --experimental-strip-types --test src/lib/cover.test.ts src/lib/positions.test.ts",
+    "test:live": "LIVE=1 node --experimental-strip-types --test src/lib/positions.test.ts"
   },
   "dependencies": {
     "@anchor-lang/core": "^1.0.0",
