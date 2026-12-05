@@ -71,7 +71,7 @@ export function Underwrite({
         <div>
           <span>Market</span>
           <b>
-            SOL ≥ ${market.strike.toFixed(2)} · {fmtCountdown(market.endTs, now)} left
+            {market.name || `SOL ≥ ${market.strike.toFixed(2)}`} · {fmtCountdown(market.endTs, now)} left
           </b>
         </div>
         <div>

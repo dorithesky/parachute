@@ -60,6 +60,88 @@ const FRONT_WITHIN_HOURS = Number(process.env.FRONT_WITHIN_HOURS || 36);
 const MIN_SOL = Number(process.env.MIN_SOL || POLICY.minSol);
 const MMR = 0.005;
 
+// --- manual touch-market opening (slots A/B) --------------------------------
+// `--touch below|above` turns the opener into a one-shot touch-market creator:
+// no front-tier logic, no policy check beyond --force, one market, recorded.
+const flagValue = (flag) => {
+  const i = process.argv.indexOf(flag);
+  return i >= 0 ? process.argv[i + 1] : undefined;
+};
+const TOUCH_DIR = flagValue("--touch");
+const TOUCH_HOURS = Number(flagValue("--hours") || 0);
+const TOUCH_STRIKE = Number(flagValue("--strike") || 0);
+const TOUCH_SEED_USDC = Number(flagValue("--seedUsdc") || 400);
+const TOUCH_SEED_BPS = Number(flagValue("--seedBps") || 0);
+const SIMULATE_ONLY = process.argv.includes("--simulate-only");
+const SKIP_SIMULATE = process.argv.includes("--no-simulate");
+
+const pad2 = (n) => String(n).padStart(2, "0");
+/** `TOUCH SOL <= $55.5 by 12-08 05:55Z` — ASCII, well under the 64-byte limit. */
+function touchName(dir, strike, endTs) {
+  const d = new Date(endTs * 1000);
+  const stamp = `${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}Z`;
+  return `TOUCH SOL ${dir === "above" ? ">=" : "<="} $${strike} by ${stamp}`;
+}
+
+/**
+ * Build the exact create transaction and simulate it before spending SOL.
+ * Mirrors send.createMarket (init + ATA + deposit) with a throwaway market id;
+ * a simulation failure means the program would reject the real one too.
+ */
+async function simulateCreate(conn, pm, kp, input) {
+  const { randomU48 } = require("@pm-amm/sdk");
+  const { ComputeBudgetProgram, Transaction } = require("@solana/web3.js");
+  const {
+    getAssociatedTokenAddressSync,
+    createAssociatedTokenAccountIdempotentInstruction,
+  } = require("@solana/spl-token");
+  const { USDC_MINT } = require("./lib/common.cjs");
+  const marketId = randomU48();
+  const market = pm.marketPda(marketId);
+  const endTs = Math.floor(Date.now() / 1000) + input.durationSecs;
+  const ixs = [ComputeBudgetProgram.setComputeUnitLimit({ units: 1_400_000 })];
+  ixs.push(
+    await pm.ix.initializeMarket({
+      authority: kp.publicKey,
+      marketId,
+      endTs,
+      name: input.name,
+      initialPriceBps: input.initialPriceBps,
+      collateralMint: USDC_MINT,
+    }),
+  );
+  if (input.depositUsdc > 0) {
+    ixs.push(
+      createAssociatedTokenAccountIdempotentInstruction(
+        kp.publicKey,
+        getAssociatedTokenAddressSync(USDC_MINT, kp.publicKey),
+        kp.publicKey,
+        USDC_MINT,
+      ),
+    );
+    ixs.push(
+      await pm.ix.depositLiquidity({
+        signer: kp.publicKey,
+        market,
+        amount: Math.floor(input.depositUsdc * 1e6),
+        collateralMint: USDC_MINT,
+      }),
+    );
+  }
+  const { blockhash } = await conn.getLatestBlockhash("confirmed");
+  const tx = new Transaction({ feePayer: kp.publicKey, blockhash, lastValidBlockHeight: 0 }).add(...ixs);
+  tx.sign(kp);
+  const sim = await conn.simulateTransaction(tx);
+  return {
+    ok: !sim.value.err,
+    err: sim.value.err,
+    unitsConsumed: sim.value.unitsConsumed,
+    logs: (sim.value.logs || []).slice(-8),
+    marketId,
+    newAccounts: (sim.value.accounts || []).filter(Boolean).length,
+  };
+}
+
 const roundStrike = (p) => Math.ceil(p * 2) / 2; // up to the nearest $0.50
 
 async function main() {
@@ -102,6 +184,10 @@ async function main() {
   );
 
   // Policy gate: during the judging window the keeper never opens on its own.
+  if (TOUCH_DIR) {
+    await createTouch({ conn, pm, kp, catalog, spot: pyth.price, sol, usdc });
+    return;
+  }
   if (!POLICY.frontEnabled && !FORCE) {
     console.log(
       `opener disabled by ${POLICY.source} (frontEnabled=false) — no market opened. ` +
@@ -188,3 +274,94 @@ main().catch((e) => {
   console.error(e);
   process.exit(1);
 });
+
+/**
+ * One-shot touch-market creation (slot A on 12/6, slot B on 12/8).
+ *
+ * The market is an ordinary binary pm-AMM market; what makes it a touch cover
+ * is the catalogue `rule` the resolver reads, and the seed price: a touch is
+ * worth ~2x the same-strike closing price, so the seed comes from the touch
+ * model, not from the expiry model the front tier uses.
+ */
+async function createTouch({ conn, pm, kp, catalog, spot, sol, usdc }) {
+  const { seedBpsForTouch } = require("../scripts/touch-model.cjs");
+  const dir = TOUCH_DIR === "above" ? "above" : TOUCH_DIR === "below" ? "below" : null;
+  if (!dir) throw new Error("--touch must be below or above");
+  const hours = TOUCH_HOURS > 0 ? TOUCH_HOURS : 48;
+  const strike = TOUCH_STRIKE > 0 ? TOUCH_STRIKE : Math.round(spot * 0.985 * 10) / 10;
+  const model = seedBpsForTouch(spot, strike, hours / 24, 0.66, dir);
+  const bps = TOUCH_SEED_BPS > 0 ? TOUCH_SEED_BPS : model.bps;
+  if (TOUCH_SEED_BPS > 0 && Math.abs(bps - model.bps) > 300) {
+    console.log(
+      `::warning::seed ${bps / 100}% is more than 3pp from the touch model ${model.bps / 100}% — the LP would be mispriced`,
+    );
+  }
+  const nowSecs = Math.floor(Date.now() / 1000);
+  const endTs = nowSecs + Math.round(hours * 3600);
+  const name = touchName(dir, strike, endTs);
+  if (Buffer.byteLength(name, "utf8") > 64) throw new Error(`name too long: ${name}`);
+  const seed = TOUCH_SEED_USDC;
+
+  console.log(
+    `touch plan: ${name} · spot $${spot.toFixed(2)} · ${hours}h · YES seed ${bps / 100}% ` +
+      `(model ${(model.touchProb * 100).toFixed(1)}%, expiry ${(model.terminalProb * 100).toFixed(1)}%) · seed ${seed} mUSDC`,
+  );
+  if (sol < 0.028) throw new Error(`builder SOL ${sol.toFixed(6)} is below one market (0.0278 + fee)`);
+  if (usdc < seed + 20) throw new Error(`builder mUSDC ${usdc} is below seed ${seed} + 20`);
+
+  const input = { name, durationSecs: Math.round(hours * 3600), initialPriceBps: bps, depositUsdc: seed };
+  if (!SKIP_SIMULATE) {
+    const sim = await simulateCreate(conn, pm, kp, input);
+    console.log(
+      `simulate: ${sim.ok ? "ok" : "FAILED " + JSON.stringify(sim.err)} · ${sim.unitsConsumed} CU · new accounts ${sim.newAccounts}`,
+    );
+    if (!sim.ok) {
+      console.log(sim.logs.join("\n"));
+      throw new Error("simulateTransaction rejected the create — nothing was sent");
+    }
+    if (SIMULATE_ONLY) return;
+  }
+
+  const res = await pm.send.createMarket(input);
+  const entry = {
+    marketId: res.marketId,
+    strike,
+    endTs,
+    name,
+    createdAt: new Date(nowSecs * 1000).toISOString(),
+    windowStart: new Date(nowSecs * 1000).toISOString(),
+    rule: `touch-${dir}`,
+    seedPriceBps: bps,
+    createSig: res.signature,
+    tier: "touch",
+    depthUsdc: seed,
+    model: {
+      touchProb: Number(model.touchProb.toFixed(4)),
+      terminalProb: Number(model.terminalProb.toFixed(4)),
+      sigma: model.sigma,
+      v: "touch-model/1",
+    },
+  };
+  catalog.unshift(entry);
+  writeCatalog(catalog);
+  fs.appendFileSync(
+    "bot/last-create.json",
+    JSON.stringify({
+      at: new Date().toISOString(),
+      spot,
+      sol,
+      usdc,
+      opened: true,
+      forced: FORCE,
+      rule: entry.rule,
+      strike,
+      seedBps: bps,
+      seedUsdc: seed,
+      marketId: res.marketId,
+      createSig: res.signature,
+      name,
+    }) + "\n",
+  );
+  console.log(`created touch market ${res.marketId} ${name} · ${res.signature}`);
+  console.log(JSON.stringify(entry));
+}

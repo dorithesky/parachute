@@ -40,7 +40,7 @@ export function HoldingsPanel({
               <div className="hold" key={`${h.market.marketId}-${h.side}`}>
                 <div>
                   <b>
-                    {h.side.toUpperCase()} · SOL ≥ {fmtPrice(h.market.strike)}
+                    {h.side.toUpperCase()} · {h.market.name || `SOL ≥ ${fmtPrice(h.market.strike)}`}
                   </b>
                   <span className="muted small">
                     {h.tokens.toFixed(2)} tokens ·{" "}

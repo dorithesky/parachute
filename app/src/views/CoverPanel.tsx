@@ -1,6 +1,7 @@
 /**
  * 3 · The cover: ladder, numbers, coverage, and the one buy button.
  */
+import type { ReactNode } from "react";
 import {
   IMPACT_WARN_PP,
   fmtCountdown,
@@ -38,6 +39,7 @@ export function CoverPanel({
   paidPremium,
   onBuy,
   walletStatus,
+  ruleCard,
 }: {
   loading: boolean;
   error: string | null;
@@ -59,6 +61,7 @@ export function CoverPanel({
   paidPremium: Record<number, number>;
   onBuy: () => void;
   walletStatus: string;
+  ruleCard?: ReactNode;
 }) {
   const busy = buy.status === "pending";
   return (
@@ -111,8 +114,7 @@ export function CoverPanel({
           </div>
 
           <p className="muted small cap">
-            {side === "long" ? "NO" : "YES"} on “SOL ≥ {fmtPrice(selected.strike)} at{" "}
-            {new Date(selected.endTs * 1000).toISOString().slice(0, 10)}” ·{" "}
+            {side === "long" ? "NO" : "YES"} on “{selected.name}” ·{" "}
             {(selected.priceBefore * 100).toFixed(0)}% YES now · depth limit{" "}
             {fmtUsd(selected.depthLimit)} per buy
             {selected.capped ? " · this buy is capped by depth" : ""}
@@ -165,11 +167,14 @@ export function CoverPanel({
           )}
           {buy.status === "error" && <p className="note warn">{buy.msg}</p>}
 
+          {ruleCard}
+
           <p className="fine">
-            The cover pays only if SOL <em>ends</em> {side === "long" ? "below" : "above"}{" "}
-            {fmtPrice(selected.strike)} at expiry. An intraday touch that liquidates you is not
-            covered by this market — the touch rule is the next instrument, and the Dec 4 replay is
-            why it exists.{" "}
+            {selected.rule === "touch-below" || selected.rule === "touch-above"
+              ? "This market settles on the touch rule: it pays if SOL reached the strike in any minute of the window, so an intraday liquidation is covered even if the price closes back above it."
+              : `The cover pays only if SOL ends ${side === "long" ? "below" : "above"} ${fmtPrice(
+                  selected.strike,
+                )} at expiry. An intraday touch that liquidates you is not covered by this market — that is the case the touch rule was built for.`}{" "}
             <a href={`${REPO_URL}/blob/main/docs/limits.md`}>Limits ↗</a>
           </p>
         </>

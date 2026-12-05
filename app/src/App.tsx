@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, lazy, Suspense } from "react";
 import { useBurnerWallet } from "./lib/useBurnerWallet";
 import { getSpot, type SpotPrice } from "./lib/pyth";
-import { loadHoldings, loadLiveMarkets, liveOnly, type Holding, type LiveMarket } from "./lib/markets";
+import { loadHoldings, loadLiveMarkets, liveOnly, ruleOf, windowStartOf, type Holding, type LiveMarket } from "./lib/markets";
 import { quoteSwap, minOutput, stateAfter } from "./lib/helpers";
 import {
   MAX_PAYOUT_USD,
@@ -35,7 +35,14 @@ import { TraderRail } from "./views/TraderRail";
 import { WalletPanel } from "./views/WalletPanel";
 import { PositionPanel } from "./views/PositionPanel";
 import { CoverPanel } from "./views/CoverPanel";
-import { PayoffPanel } from "./views/PayoffPanel";
+import { Payoff } from "./views/Payoff";
+import { Stepper } from "./views/Stepper";
+import { RuleCard } from "./components/RuleCard";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import { touchModel } from "./lib/touch";
+// The chart library is the largest single dependency; it loads after first paint
+// so the page is interactive before the trading terminal arrives.
+const Chart = lazy(() => import("./views/Chart").then((m) => ({ default: m.Chart })));
 import { MarketsTable } from "./views/MarketsTable";
 import { HoldingsPanel } from "./views/HoldingsPanel";
 import { Evidence } from "./views/Evidence";
@@ -53,7 +60,7 @@ export default function App() {
     () => parseDeeplink(typeof window === "undefined" ? "" : window.location.search),
     [],
   );
-  const { client, publicKey, balances, status, error, refresh, reset } = useBurnerWallet({
+  const { client, publicKey, burnerKeypair, connection, balances, status, error, refresh, reset } = useBurnerWallet({
     storageKey: "parachute-burner",
   });
 
@@ -85,6 +92,7 @@ export default function App() {
   const [maturityKey, setMaturityKey] = useState<string | null>(null);
   const [pickedId, setPickedId] = useState<number | null>(link.marketId);
   const [paidPremium, setPaidPremium] = useState<Record<number, number>>({});
+  const [stepperOpen, setStepperOpen] = useState(false);
 
   // deep-link surfaces
   const [tour, setTour] = useState(link.judge);
@@ -198,6 +206,8 @@ export default function App() {
           strike: m.strike,
           endTs: m.endTs,
           name: m.name,
+          rule: ruleOf(m),
+          windowStart: windowStartOf(m),
           price: m.state.price,
           x: m.state.x / 1e6,
           y: m.state.y / 1e6,
@@ -221,6 +231,14 @@ export default function App() {
     const withBest = best ? groups.find((g) => g.options.some((o) => o.marketId === best.marketId)) : null;
     return withBest ?? groups[0];
   }, [groups, maturityKey, best]);
+
+  // A deep link (?m=) or a Cover click on a market in another maturity must move
+  // the ladder to that market's expiry tab, or the cards and the numbers disagree.
+  useEffect(() => {
+    if (pickedId === null || groups.length === 0) return;
+    const g = groups.find((gr) => gr.options.some((o) => o.marketId === pickedId));
+    if (g && g.key !== maturityKey) setMaturityKey(g.key);
+  }, [pickedId, groups, maturityKey]);
 
   const cards = useMemo(() => {
     if (!activeGroup) return [];
@@ -354,26 +372,10 @@ export default function App() {
   }, [link.view]);
 
   async function buyCover() {
-    if (!client || !selected) return;
-    setBuy({ status: "pending" });
-    const market = markets.find((m) => m.marketId === selected.marketId);
-    if (!market) return;
-    try {
-      const q = quoteSwap(market.account, selected.direction, selected.premiumMicro);
-      const sig = await client.send.swap(
-        market.pda,
-        selected.direction,
-        selected.premiumMicro,
-        minOutput(q),
-      );
-      setBuy({ status: "done", sig });
-      setPaidPremium((prev) => ({ ...prev, [market.marketId]: selected.premium }));
-      await refresh();
-      await loadMarkets();
-      await refreshHoldings();
-    } catch (e: any) {
-      setBuy({ status: "error", msg: e?.message?.split("\n")[0] ?? "swap failed" });
-    }
+    // The buy runs in the stepper so every stage is visible (and simulated)
+    // before the signature. Keeping this handler means the button's intent is
+    // unchanged.
+    setStepperOpen(true);
   }
 
   async function claimOne(h: Holding) {
@@ -515,6 +517,18 @@ export default function App() {
           </div>
 
           <div className="col">
+            <Suspense fallback={<div className="card skeleton chart-skeleton" aria-busy="true" />}>
+              <ErrorBoundary label="The chart could not render">
+              <Chart
+                liq={liq}
+                entry={position.entry}
+                strike={selected?.strike ?? null}
+                rule={selected?.rule ?? "expiry"}
+                side={position.side}
+              />
+              </ErrorBoundary>
+            </Suspense>
+
             <CoverPanel
               loading={marketsLoading}
               error={marketsError}
@@ -539,20 +553,44 @@ export default function App() {
               paidPremium={paidPremium}
               onBuy={buyCover}
               walletStatus={status}
+              ruleCard={
+                selected ? (
+                  <RuleCard
+                    marketId={selected.marketId}
+                    rule={selected.rule}
+                    strike={selected.strike}
+                    endTs={selected.endTs}
+                    windowStart={selected.windowStart}
+                    compact
+                  />
+                ) : null
+              }
             />
 
-            {series.length > 0 && selected && (
-              <PayoffPanel
-                series={series}
-                selected={selected}
-                liq={liq}
-                entry={position.entry}
-                margin={margin}
-                floor={floor}
-              />
-            )}
           </div>
         </section>
+
+        {series.length > 0 && selected && (
+          <Payoff
+            series={series}
+            selected={selected}
+            liq={liq}
+            entry={position.entry}
+            margin={margin}
+            floor={floor}
+            side={position.side}
+            model={
+              spot
+                ? touchModel(
+                    spot.price,
+                    selected.strike,
+                    selected.days,
+                    selected.rule === "touch-above" ? "above" : "below",
+                  )
+                : null
+            }
+          />
+        )}
 
         <div data-tour="replay">
           <CrashSim onOpenReplay={() => setPreset("wick-1204")} />
@@ -604,7 +642,27 @@ export default function App() {
       </footer>
 
       {tour && <JudgeTour quiet={link.quiet} onDone={() => setTour(false)} />}
-      {preset && <ReplayModal windowId={preset} onClose={() => setPreset(null)} />}
+      {preset && (
+        <ErrorBoundary label="The replay could not render">
+          <ReplayModal windowId={preset} onClose={() => setPreset(null)} />
+        </ErrorBoundary>
+      )}
+      <Stepper
+        open={stepperOpen}
+        onClose={() => setStepperOpen(false)}
+        client={client}
+        connection={connection}
+        signer={burnerKeypair}
+        selected={selected}
+        market={markets.find((m) => m.marketId === selected?.marketId) ?? null}
+        onDone={() => {
+          if (selected) setPaidPremium((prev) => ({ ...prev, [selected.marketId]: selected.premium }));
+          setBuy({ status: "done" });
+          refresh();
+          loadMarkets();
+          refreshHoldings();
+        }}
+      />
     </div>
   );
 }

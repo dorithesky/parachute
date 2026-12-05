@@ -97,7 +97,8 @@
     "winningSide": "no",
     "resolveSig": "3rFgZRXp4KxzzqHzSK5JyTT1KBxV9rdr7urw7v2Zi6cHCxT5Yari3k831z8ZyuBXb8GsYTy98QRU9z7K15iDrvj4",
     "resolvedPyth": 57.41813341,
-    "hidden": true
+    "hidden": true,
+    "recoveryTries": 1
   },
   {
     "marketId": 196480400622103,
@@ -171,6 +172,25 @@
     "seedPriceBps": 8079,
     "createSig": "5MG68dLa1pCAxsoaPTVTTUu5vQvMrZHtTG6G9eMkDfhVGa97oCcB7eh15gTkywwFEDvGq1o7A2AH6NGK5vakvGmX",
     "weekly": true
+  },
+  {
+    "marketId": 119112909655768,
+    "strike": 55.7,
+    "endTs": 1796677338,
+    "name": "TOUCH SOL <= $55.7 by 12-07 21:02Z",
+    "createdAt": "2026-12-05T21:02:18.000Z",
+    "windowStart": "2026-12-05T21:02:18.000Z",
+    "rule": "touch-below",
+    "seedPriceBps": 7558,
+    "createSig": "5JdZGMu8JESAS1t1nRWMLCFrVz6JFj9RMuTvRmsaB4XCsUcztHhQWr3GzdBc1J81n3j8ze18bSdJh1ohoGHXTf5U",
+    "tier": "touch",
+    "depthUsdc": 400,
+    "model": {
+      "touchProb": 0.7558,
+      "terminalProb": 0.3779,
+      "sigma": 0.66,
+      "v": "touch-model/1"
+    }
   },
   {
     "marketId": 108062153518661,

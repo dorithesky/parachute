@@ -1,14 +1,14 @@
 {
-  "checkedAt": "2026-12-05T20:48:50.787Z",
-  "slot": 529868495,
+  "checkedAt": "2026-12-05T21:17:00.048Z",
+  "slot": 529875527,
   "cluster": "devnet",
   "program": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
   "collateralMint": "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
   "rule": "ratio = vault / max(supplyYES, supplyNO); the pm-AMM mints YES and NO only 1:1 against a deposit, so ratio >= 1 is the solvency invariant",
-  "checked": 19,
-  "ok": 19,
-  "withSupply": 3,
-  "minRatio": 4.674062,
+  "checked": 20,
+  "ok": 20,
+  "withSupply": 4,
+  "minRatio": 3.487614,
   "markets": [
     {
       "marketId": 79392707294878,
@@ -135,6 +135,20 @@
       "vaultAccount": "5c7J4SqHo8ekn4G5ETp1AeQF28Foj7jtnkKBb4fFWbeD",
       "yesMint": "5qbTx8EMmw7qk5QDhxWzCidi9MmrbrVt4hueSyB9bVKP",
       "noMint": "BeLcXpfV4DS1WXDUokq7D4E2VKN4nvByAb9BU3TYCyz"
+    },
+    {
+      "marketId": 119112909655768,
+      "strike": 55.7,
+      "endTs": 1796677339,
+      "name": "TOUCH SOL <= $55.7 by 12-07 21:02Z",
+      "vault": 435.95152,
+      "yes": 0,
+      "no": 124.999931,
+      "ratio": 3.487614,
+      "ok": true,
+      "vaultAccount": "6kHjbHdVvWNLYXutcBZUpZsbVea3GQutw3s5FaH1zW6f",
+      "yesMint": "8juyQQrnA4SYRt5ccnJkhAxZGVwsfZ4g6JwBJxt6VNSs",
+      "noMint": "AzPnFC1J8N31vVCiPCF4Vc6qJ26Ca8smkr9ym38KsRba"
     },
     {
       "marketId": 127340463409802,

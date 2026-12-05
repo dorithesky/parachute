@@ -70,7 +70,7 @@ export function Ladder({
                 <span>ends in {fmtCountdown(o.endTs, now)}</span>
               </div>
               <div className="opt-meta">
-                <span>NO/YES @ {fmtPrice(o.strike)}</span>
+                <span>{o.side.toUpperCase()} @ {fmtPrice(o.strike)}</span>
                 <span className={gapAbs < 1.5 ? "ok" : ""}>
                   {gapAbs < 0.15
                     ? "at your liq"

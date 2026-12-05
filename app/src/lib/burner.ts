@@ -79,13 +79,18 @@ export async function chooseDemoBurner(
     const body = await res.json();
     const list: string[] = Array.isArray(body?.wallets) ? body.wallets : [];
     const start = Math.floor(Math.random() * Math.max(list.length, 1));
-    for (let i = 0; i < Math.min(list.length, 5); i++) {
-      const secret = list[(start + i) % list.length];
-      const kp = Keypair.fromSecretKey(bs58.decode(secret));
-      const lamports = await connection.getBalance(kp.publicKey).catch(() => 0);
-      if (lamports > 0.002 * LAMPORTS_PER_SOL) {
+    // Scan every pool entry from a random offset: only a few are funded at any
+    // time (the rest are swept to pay for markets), and a visitor must still
+    // land on one that can pay a fee.
+    const order = list.map((_, i) => (start + i) % list.length);
+    const keys = order.map((i) => Keypair.fromSecretKey(bs58.decode(list[i])).publicKey);
+    const infos = await connection.getMultipleAccountsInfo(keys).catch(() => []);
+    for (let n = 0; n < order.length; n++) {
+      const info = infos[n];
+      if (info && info.lamports > 0.002 * LAMPORTS_PER_SOL) {
+        const secret = list[order[n]];
         localStorage.setItem(storageKey, secret);
-        return kp;
+        return Keypair.fromSecretKey(bs58.decode(secret));
       }
     }
   } catch {

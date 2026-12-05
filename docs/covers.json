@@ -1,0 +1,73 @@
+[
+  {
+    "at": "2026-12-05T21:03:34.546Z",
+    "marketId": 119112909655768,
+    "name": "TOUCH SOL <= $55.7 by 12-07 21:02Z",
+    "rule": "touch-below",
+    "direction": "usdcToNo",
+    "buyer": "F6LJRRgiz77wUAaG3JhvsXfHZZzqtDGMVieenpYRYLYm",
+    "buyerLabel": "burner#3",
+    "premiumUsdc": 36.685224,
+    "payoutUsdc": 125.000002,
+    "perTokenUsdc": 0.293482,
+    "heldTokens": 124.999931,
+    "avgPrice": 3.407366,
+    "yesPriceBefore": 0.7558,
+    "yesPriceAfter": 0.666799,
+    "protects": "jjoQEvne",
+    "note": "long 95.9x liq 52.98 margin 125.44 (reopened 3 min after the Dec 4 low)",
+    "tx": "3UECDzVsGko1MPM5NQ5DuFhmBDdGgwjmZCjUsZuAcGUaZVmRX5ry7buUN4sRiLAcEHwkHoGYwFfc4wDiKosruRb1",
+    "solBefore": 0.005
+  },
+  {
+    "at": "2026-12-05T21:31:00.000Z",
+    "marketId": 119112909655768,
+    "name": "TOUCH SOL <= $55.7 by 12-07 21:02Z",
+    "rule": "touch-below",
+    "direction": "usdcToNo",
+    "buyer": "5nB3zSajApSUXwmai4RTWc7SZiEJD926ywxWPY5ijif7",
+    "buyerLabel": "browser burner (stepper)",
+    "premiumUsdc": 9.28,
+    "payoutUsdc": 26.49,
+    "heldTokens": 26.49,
+    "protects": "manual 10x long (liq 51.62)",
+    "note": "G5: bought through the six-step stepper in the live browser build",
+    "tx": "taLKetqGKU8qUSTmvu5TyLFu7osxMkThso7HbNEQQFfy6MYv5qW8p4yX8fCNgeo68mFVtr96iVKeQiewSAvD7Eg",
+    "verified": {
+      "slot": 529879116,
+      "err": null,
+      "changes": [
+        {
+          "account": "5uzoZAioCvcX5NvQCSMUwEGU1e6Ati92tJzSwKj9i6TM",
+          "owner": "5nB3zSajApSUXwmai4RTWc7SZiEJD926ywxWPY5ijif7",
+          "mint": "AzPnFC1J8N31vVCiPCF4Vc6qJ26Ca8smkr9ym38KsRba",
+          "delta": 26.486164
+        },
+        {
+          "account": "6kHjbHdVvWNLYXutcBZUpZsbVea3GQutw3s5FaH1zW6f",
+          "owner": "DETA918794aw61Vq7zhvJVkubK8oarYuU4RdkgkRASpQ",
+          "mint": "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
+          "delta": 9.095655
+        },
+        {
+          "account": "79X8SpCQ6Cs8TEcZvNXSRQZsntDr8aR3Az59SsdxoHtC",
+          "owner": "5nB3zSajApSUXwmai4RTWc7SZiEJD926ywxWPY5ijif7",
+          "mint": "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
+          "delta": -9.28128
+        },
+        {
+          "account": "8b3zL2mXyVC33xuobCRcDhSGxzFHm61HJvZWDEyYm7Dp",
+          "owner": "4qXyczAr5DuBVaHUwmZT5Xt6hgQ6RwqBYcFGtrv8QEph",
+          "mint": "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
+          "delta": 0.092812
+        },
+        {
+          "account": "E9Ac7GPTYvuFqQDBKFNKfTD26BiuJNBgUxLQrZJRCmbX",
+          "owner": "Q4ibdQbG6BXQaEcrKDknDph9sYsGkUFhzQK784KF947",
+          "mint": "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
+          "delta": 0.092813
+        }
+      ]
+    }
+  }
+]

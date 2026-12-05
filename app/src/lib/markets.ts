@@ -15,12 +15,28 @@ export interface CatalogEntry {
   endTs: number;
   name: string;
   createdAt: string;
+  /** Settlement rule. Absent = "expiry" (the closing-price rule). */
+  rule?: "expiry" | "touch-below" | "touch-above";
+  /** For touch markets: the start of the barrier window (= createdAt). */
+  windowStart?: string;
 }
 
 export interface LiveMarket extends CatalogEntry {
   pda: PublicKey;
   account: MarketAccount;
   state: MarketState;
+}
+
+/** Rule of a catalogue entry, defaulted for the markets created before v3. */
+export function ruleOf(m: CatalogEntry): "expiry" | "touch-below" | "touch-above" {
+  return m.rule ?? "expiry";
+}
+
+/** Window start in unix seconds (touch markets), or undefined for expiry. */
+export function windowStartOf(m: CatalogEntry): number | undefined {
+  const iso = m.windowStart ?? (ruleOf(m) !== "expiry" ? m.createdAt : undefined);
+  const t = iso ? Date.parse(iso) / 1000 : NaN;
+  return Number.isFinite(t) ? t : undefined;
 }
 
 export async function loadCatalog(): Promise<CatalogEntry[]> {

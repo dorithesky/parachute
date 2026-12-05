@@ -3,20 +3,36 @@
 Parachute is submitted to a hackathon, on devnet, with play money. These are the things it does
 **not** do, written down so nobody has to discover them the hard way.
 
-## 1. It covers the expiry price, not the wobble
+## 1. The wobble gap — closed on 2026-12-06, with limits left over
 
-A binary cover on "SOL ≥ $X at expiry" pays if the price **ends** past the strike. If SOL wicks
-through your liquidation price at 3am and recovers by expiry, the position is liquidated and the
-cover pays nothing.
+**The v2 limit:** a cover on "SOL ≥ $X at expiry" pays if the price *ends* past the strike. On
+Dec 4 SOL wicked to 52.10 and closed at 57.54 with three real liquidation prices inside the wick —
+an expiry cover paid $0. That was the sharpest thing this product could not do.
 
-Why: the pm-AMM prices terminal outcomes. A barrier ("did it ever touch $X") market is a different
-instrument and is not in the SDK's current primitives.
+**What v3 changed:** a second settlement rule, `touch-below` / `touch-above`, on the same pm-AMM
+instrument: YES pays when a 1-minute Coinbase candle's low (or high) **reaches** the strike at any
+minute between the market's creation and its expiry. The rule, the exact API query and the evidence
+memo in the resolve transaction are in [rules.md](rules.md). The app shows both prices side by side
+(`Expiry ↔ Touch`) instead of hiding the difference.
 
-What it does about it: daily covers, bought in a rolling fashion, approximate continuous protection
-(a week of daily covers ≈ a week of cover), and the app says this in the buy panel.
+**What is still limited about it:**
 
-**Roadmap:** barrier markets on the same AMM, or a per-day ladder of strikes that a position maps
-onto automatically.
+1. **1-minute granularity** — a spike and recovery inside one minute is invisible.
+2. **One venue** — Coinbase spot, not the perp venue where the position lives; the same event can
+   print a different low elsewhere.
+3. **The keeper signs the verdict** — it can lie, though it cannot decide arbitrarily: the rule is
+   public and the evidence is in the transaction memo.
+4. **A touch is ~2× the price of a close** — it is the cover that actually pays on a wick, not a
+   cheap one.
+
+For a position whose liquidation is far from spot the touch cover still pays early (it triggers at
+the strike, before the liquidation). That is over-protection, and it is priced as such.
+
+## 1b. v2 rolling covers (still the fallback when no touch market is live)
+
+A week of daily expiry covers ≈ a week of cover only if each day's close is checked — a wick inside
+a day is still missed. The app says this in the buy panel and points at the touch market when one is
+live.
 
 ## 2. The strike is a grid, not your exact price
 

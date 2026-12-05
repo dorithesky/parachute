@@ -105,6 +105,10 @@ export interface OptionInput {
   strike: number;
   endTs: number;
   name: string;
+  /** Settlement rule of this market: "expiry" (default) or touch-below/above. */
+  rule?: string;
+  /** Creation time, unix seconds — the start of a touch window. */
+  windowStart?: number;
   /** YES price before the buy, in [0,1]. */
   price: number;
   /** Reserves in mUSDC (post-accrual). */
@@ -117,6 +121,9 @@ export interface CoverOption {
   strike: number;
   endTs: number;
   name: string;
+  /** "expiry" unless the market settles on a price barrier. */
+  rule: string;
+  windowStart?: number;
   side: "no" | "yes";
   direction: SwapDirection;
   /** YES price before / after this buy. */
@@ -216,6 +223,8 @@ export function buildOption(
     strike: m.strike,
     endTs: m.endTs,
     name: m.name,
+    rule: m.rule ?? "expiry",
+    windowStart: m.windowStart,
     side,
     direction,
     priceBefore,

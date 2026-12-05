@@ -26,6 +26,8 @@ const {
   Connection,
 } = require("./lib/common.cjs");
 
+const { evaluateTouch, evidenceMemo } = require("./lib/touch.cjs");
+
 const DRY_RUN = process.env.DRY_RUN === "1";
 const LEDGER_PATH = process.env.LEDGER_PATH || "docs/resolutions.json";
 const GRACE_SECS = Number(process.env.GRACE_SECS || 20);
@@ -87,23 +89,59 @@ async function main() {
       console.log(`#${entry.marketId} has no parseable strike, skipping`);
       continue;
     }
-    const side = pyth.price < strike ? "no" : "yes";
-    console.log(`#${entry.marketId} ended ${new Date(endTs * 1000).toISOString()} · strike $${strike} · pyth $${pyth.price.toFixed(4)} -> ${side.toUpperCase()} wins`);
+
+    // ---- settlement rule -------------------------------------------------
+    // `expiry` (default): Pyth SOL/USD at expiry vs strike.
+    // `touch-*`: the barrier rule in docs/rules.md — min(low) / max(high) of
+    // Coinbase 1-minute SOL-USD candles between the market's creation and its
+    // expiry. An unreadable rule is never guessed: settle nothing, warn.
+    const rule = typeof entry.rule === "string" ? entry.rule : "expiry";
+    let side;
+    let evidence = null;
+    let touch = null;
+    if (rule === "expiry") {
+      side = pyth.price < strike ? "no" : "yes";
+    } else if (rule === "touch-below" || rule === "touch-above") {
+      const startTs = Date.parse(entry.windowStart || entry.createdAt) / 1000;
+      if (!Number.isFinite(startTs)) {
+        console.log(`::warning::#${entry.marketId} is ${rule} but has no windowStart — not resolving`);
+        continue;
+      }
+      touch = await evaluateTouch(rule, strike, startTs, endTs).catch((e) => {
+        console.log(`::warning::#${entry.marketId} touch evaluation failed: ${e.message}`);
+        return null;
+      });
+      if (!touch) continue;
+      side = touch.triggered ? "yes" : "no";
+      evidence = evidenceMemo(touch, strike);
+    } else {
+      console.log(`::warning::#${entry.marketId} has unknown rule \"${rule}\" — not resolving`);
+      continue;
+    }
+
+    console.log(
+      `#${entry.marketId} ended ${new Date(endTs * 1000).toISOString()} · rule ${rule} · strike $${strike} · ` +
+        (touch
+          ? `${touch.rule === "touch-above" ? "high" : "low"} $${touch.observed.toFixed(2)} at ${touch.observedAt} (${touch.samples} candles) · `
+          : `pyth $${pyth.price.toFixed(4)} · `) +
+        `-> ${side.toUpperCase()} wins`,
+    );
 
     if (DRY_RUN) {
-      results.push({ marketId: entry.marketId, strike, pyth: pyth.price, side, dryRun: true });
+      results.push({ marketId: entry.marketId, strike, pyth: pyth.price, rule, side, evidence, touch, dryRun: true });
       continue;
     }
 
     try {
-      const sig = await pm.send.resolveMarket(pda, side);
+      const sig = evidence ? await resolveWithMemo(pm, kp, pda, side, evidence) : await pm.send.resolveMarket(pda, side);
       console.log(`  resolveMarket(${side}) ${sig}`);
       const rec = await recycle(pm, pda, entry.marketId, true);
-      results.push({ marketId: entry.marketId, strike, pyth: pyth.price, side, resolveSig: sig, ...rec });
+      results.push({ marketId: entry.marketId, strike, pyth: pyth.price, rule, side, evidence, touch, resolveSig: sig, ...rec });
       entry.resolved = true;
       entry.winningSide = side;
       entry.resolveSig = sig;
       entry.resolvedPyth = pyth.price;
+      if (touch) entry.touchEvidence = { observed: touch.observed, at: touch.observedAt, samples: touch.samples, query: touch.query };
       await sleep(900);
     } catch (e) {
       console.log(`::error::resolve failed for #${entry.marketId}: ${(e.message || "").split("\n")[0]}`);
@@ -135,7 +173,15 @@ function appendLedger(results, pyth) {
       pythSolUsd: r.pyth,
       pythAccount: "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
       winningSide: r.side,
-      rule: "SOL/USD (Pyth) < strike -> NO, else YES",
+      rule: r.rule ?? "expiry",
+      ruleText:
+        r.rule === "touch-below"
+          ? "YES if Coinbase 1m low <= strike any minute between windowStart and endTs"
+          : r.rule === "touch-above"
+            ? "YES if Coinbase 1m high >= strike any minute between windowStart and endTs"
+            : "SOL/USD (Pyth) < strike -> NO, else YES",
+      evidence: r.evidence ?? null,
+      observed: r.touch ? { value: r.touch.observed, at: r.touch.observedAt, samples: r.touch.samples, query: r.touch.query } : null,
       resolveSig: r.resolveSig,
       payoutSig: r.claimSig || null,
     });
@@ -198,3 +244,19 @@ main().catch((e) => {
   console.error(e);
   process.exit(1);
 });
+
+/**
+ * Resolve with the rule evidence in a memo instruction in the same transaction.
+ * The memo is the public proof string (`rule=... min=... at=... src=...`); it
+ * costs 5,000 lamports and makes the settlement re-checkable from the tx alone.
+ */
+async function resolveWithMemo(pm, kp, pda, side, memo) {
+  const { ComputeBudgetProgram } = require("@solana/web3.js");
+  const { createMemoInstruction } = require("@solana/spl-token");
+  const ix = await pm.ix.resolveMarket({ signer: kp.publicKey, market: pda, side });
+  return pm.sendIxs([
+    ComputeBudgetProgram.setComputeUnitLimit({ units: 200_000 }),
+    createMemoInstruction(memo, [kp.publicKey]),
+    ix,
+  ]);
+}

@@ -9,8 +9,9 @@ export function Evidence({ marketsCount }: { marketsCount: number }) {
       <h2>How it settles</h2>
       <ol>
         <li>
-          A cover market is a binary pm-AMM market: “SOL ≥ $X at expiry”, seeded deep enough that one
-          buy moves it a few percentage points at most ({marketsCount} live now).
+          A cover market is a binary pm-AMM market — “SOL ≥ $X at expiry”, or “TOUCH SOL ≤ $X by”
+          for the barrier rule — seeded deep enough that one buy moves it a few percentage points at
+          most ({marketsCount} live now).
         </li>
         <li>
           Buying the cover = buying the losing side of your liquidation (NO for a long, YES for a
@@ -18,9 +19,10 @@ export function Evidence({ marketsCount }: { marketsCount: number }) {
           find, and LPs on the other side earn the 2% fee.
         </li>
         <li>
-          After expiry the resolver reads the <strong>Pyth SOL/USD account on-chain</strong>, not an
-          API, and calls <code>resolveMarket</code>. Every settlement goes into a public ledger with
-          the price it read and the transaction.
+          A closing-price market resolves from the <strong>Pyth SOL/USD account on-chain</strong>; a
+          touch market from the published Coinbase 1-minute rule. Either way the resolver calls{" "}
+          <code>resolveMarket</code> with the evidence in the transaction memo, and every settlement
+          goes into a public ledger with the price it read and the transaction.
         </li>
         <li>
           Winners press Claim: 1 token = 1 mUSDC, paid by the pm-AMM vault with an on-chain solvency

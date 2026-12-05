@@ -21,6 +21,18 @@ pays you the margin you would have lost.
 
 ---
 
+## What v3 adds (this build, 6 Dec 2026)
+
+| Piece | What it does |
+| --- | --- |
+| **TOUCH cover** | A second settlement rule on the same pm-AMM market: `TOUCH SOL <= $X by …` pays when the **1-minute low reaches the strike at any minute** of the window, not only at the close. Dec 4 printed a −12% five-minute candle whose low (52.10) crossed three real liquidation prices while the close (57.54) was above all of them — that is the gap this closes. Rule, data source, seed model and the tx memo are in [`docs/rules.md`](docs/rules.md). |
+| **Live settlement proof** | Slot A market `119112909655768` (`TOUCH SOL <= $55.7 by 12-07 21:02Z`, 400 mUSDC, seeded at the model's 75.6% touch probability) was created on devnet on 6 Dec, and a real trader's position was covered on it: 36.69 mUSDC → **125.00 NO tokens** against `jjoQEvne…` (long 95.9x, liq $52.98, margin $125.44). Both transactions are in [`docs/covers.json`](docs/covers.json). |
+| **Trading terminal** | 300 real 5-minute SOL-USD candles with entry / liquidation / touch-strike price lines, updated by a 1-tick-per-second Coinbase WebSocket (polling fallback that says so). |
+| **Interactive payoff** | Hover for exact numbers, the uncovered band hatched where an expiry cover pays $0, and an `Expiry ↔ Touch` toggle that defaults to the market's own rule. |
+| **Transaction stepper** | Buy through six visible stages — quote → simulate (the program's own verdict and CUs) → sign → send → confirm → Solscan — with retry from a fresh blockhash. |
+| **Crash replay R1–R5** | Five real windows, the liquidation prices that sat inside them, hover readouts, and the exact Coinbase query behind each. R1/R2 carry real wallets; R3–R5 say "example". |
+
+---
 
 ## What v2 adds (this build)
 

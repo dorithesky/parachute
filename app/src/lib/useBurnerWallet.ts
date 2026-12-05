@@ -91,6 +91,8 @@ export function useBurnerWallet(opts: { storageKey?: string; rpc?: string } = {}
     publicKey,
     client,
     connection,
+    /** The devnet keypair itself — the stepper signs with it (no extension). */
+    burnerKeypair: keypair,
     balances,
     status,
     error,
