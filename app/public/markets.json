@@ -1,16 +1,5 @@
 [
   {
-    "marketId": 55045845565023,
-    "strike": 53,
-    "endTs": 1796624857,
-    "name": "SOL ≥ $53 at 48h",
-    "createdAt": "2026-12-05T06:27:37.764Z",
-    "seedPriceBps": 8986,
-    "createSig": "5zPsizPBpAJwywPksGKNrg3kRxYCCGPjsS8SkMCWjGzP8x6i8SMgHYbz3GR3hHxAoaQyJAQSVTmgVrFSDZ8tMCND",
-    "tier": "front",
-    "depthUsdc": 700
-  },
-  {
     "marketId": 274304988966286,
     "strike": 65.5,
     "endTs": 1796445700,
@@ -229,6 +218,17 @@
     "createdAt": "2026-12-05T04:23:00.206Z",
     "seedPriceBps": 6885,
     "createSig": "45DF6k8C431jd7zFWp5FAwpgaUzaq6twhY73X7nWpm5vrUBch6yJYw6xWJkvipYgY4XtkAzQoV27qcDYhuSnpiRH"
+  },
+  {
+    "marketId": 55045845565023,
+    "strike": 53,
+    "endTs": 1796624857,
+    "name": "SOL ≥ $53 at 48h",
+    "createdAt": "2026-12-05T06:27:37.764Z",
+    "seedPriceBps": 8986,
+    "createSig": "5zPsizPBpAJwywPksGKNrg3kRxYCCGPjsS8SkMCWjGzP8x6i8SMgHYbz3GR3hHxAoaQyJAQSVTmgVrFSDZ8tMCND",
+    "tier": "front",
+    "depthUsdc": 700
   },
   {
     "marketId": 48284405132572,
