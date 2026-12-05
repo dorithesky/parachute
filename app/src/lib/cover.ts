@@ -149,7 +149,7 @@ function shapeOf(gapPct: number, side: Side, _covers: boolean): OptionShape {
   // gapPct = (strike − liq)/liq. For a long, a strike ABOVE the liquidation
   // price pays a little early (over-protection); below it leaves a gap.
   const over = side === "long" ? gapPct : -gapPct;
-  if (over >= -1.5) return over <= 1.5 ? "tight" : "over";
+  if (over >= -1.5) return over <= 2.5 ? "tight" : "over";
   return over >= -6.5 ? "standard" : "wide";
 }
 
