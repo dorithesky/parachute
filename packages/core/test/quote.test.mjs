@@ -1,0 +1,152 @@
+/**
+ * @parachute/core tests — pure math, no network.
+ *
+ *   node --test packages/core/test/
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  MAX_PAYOUT_USD,
+  coverQuote,
+  invNormCdf,
+  liquidationPrice,
+  marginOf,
+  pickMarket,
+  poolValueRatio,
+  touchProbability,
+} from "../src/index.mjs";
+
+const NOW = 1_796_000_000; // unix seconds, used as "now" everywhere
+
+const quote = {
+  at: "2026-12-05T22:00:00Z",
+  spot: 56.55,
+  markets: [
+    {
+      marketId: 1,
+      name: "TOUCH SOL <= $55.7 by 12-07",
+      rule: "touch-below",
+      strike: 55.7,
+      endTs: NOW + 2 * 86400,
+      yesPrice: 0.75,
+      noPrice: 0.25,
+    },
+    {
+      marketId: 2,
+      name: "SOL >= $54 at 12-17",
+      rule: "expiry",
+      strike: 54,
+      endTs: NOW + 12 * 86400,
+      yesPrice: 0.62,
+      noPrice: 0.38,
+    },
+    {
+      marketId: 3,
+      name: "SOL >= $50 at 12-17",
+      rule: "expiry",
+      strike: 50,
+      endTs: NOW + 12 * 86400,
+      yesPrice: 0.71,
+      noPrice: 0.29,
+    },
+  ],
+};
+
+test("liquidation price: 10x long sits one tenth below entry", () => {
+  const liq = liquidationPrice({ side: "long", entry: 56.5, leverage: 10 });
+  assert.ok(Math.abs(liq - (56.5 * 0.9) / 0.995) < 1e-9, `liq ${liq}`);
+  const short = liquidationPrice({ side: "short", entry: 56.5, leverage: 10 });
+  assert.ok(short > 56.5);
+});
+
+test("liquidation price prefers the exchange value", () => {
+  assert.equal(liquidationPrice({ side: "long", entry: 56.5, leverage: 10, liq: 51.2 }), 51.2);
+});
+
+test("margin: size * entry / leverage, or the exchange collateral", () => {
+  assert.equal(marginOf({ entry: 50, size: 10, leverage: 10 }), 50);
+  assert.equal(marginOf({ entry: 50, size: 10, leverage: 10, margin: 342.26 }), 342.26);
+});
+
+test("invNormCdf reproduces the standard normal quantiles", () => {
+  assert.ok(Math.abs(invNormCdf(0.5)) < 1e-12);
+  assert.ok(Math.abs(invNormCdf(0.05) + 1.6448536) < 1e-5);
+  assert.ok(Math.abs(invNormCdf(0.975) - 1.959964) < 1e-5);
+});
+
+test("pool value curve peaks at 50% with phi(0) = 0.3989", () => {
+  assert.ok(Math.abs(poolValueRatio(0.5) - 0.3989423) < 1e-6);
+  assert.ok(poolValueRatio(0.1) < poolValueRatio(0.5));
+});
+
+test("touch model reproduces the 2026-12-05 planning table (66% vol)", () => {
+  // 48h, 1.5% OTM → terminal 0.378, touch ≈ 0.75
+  const a = touchProbability(56.55, 55.7, 2);
+  assert.ok(Math.abs(a.terminal - 0.378) < 0.01, `terminal ${a.terminal}`);
+  assert.ok(Math.abs(a.touch - 0.75) < 0.02, `touch ${a.touch}`);
+  // 7d, 6% OTM → terminal 0.248, touch ≈ 0.49
+  const b = touchProbability(57.5, 54.05, 7);
+  assert.ok(Math.abs(b.terminal - 0.248) < 0.02, `terminal ${b.terminal}`);
+  assert.ok(Math.abs(b.touch - 0.49) < 0.03, `touch ${b.touch}`);
+});
+
+test("touch probability is about twice the closing probability", () => {
+  const m = touchProbability(57.5, 52.0, 7);
+  assert.ok(m.touch > m.terminal);
+  assert.ok(Math.abs(m.touch / m.terminal - 2) < 0.05);
+});
+
+test("pickMarket takes the nearest strike that actually covers a long", () => {
+  // 54 is the nearest strike at or above 53.5; 55.7 also covers but is further away
+  assert.equal(pickMarket(quote.markets, 53.5, "long", { now: NOW }).marketId, 2);
+  // a liquidation between 54 and 55.7 can only be covered by 55.7
+  assert.equal(pickMarket(quote.markets, 55.0, "long", { now: NOW }).marketId, 1);
+});
+
+test("pickMarket honours the rule filter", () => {
+  const m = pickMarket(quote.markets, 53.5, "long", { rule: "expiry", now: NOW });
+  assert.equal(m.marketId, 2);
+});
+
+test("pickMarket returns null when nothing covers the liquidation", () => {
+  assert.equal(pickMarket(quote.markets, 70, "long", { now: NOW }), null);
+});
+
+test("coverQuote: long buys NO at the NO price, payout capped at the margin", async () => {
+  const q = await coverQuote(
+    { side: "long", entry: 56.5, size: 10, leverage: 10, liq: 51.2 },
+    { quote, now: NOW, horizon: "7d" },
+  );
+  assert.equal(q.strike, 55.7);
+  assert.equal(q.buys, "NO");
+  assert.equal(q.payout, 56.5);
+  assert.equal(q.coverage, 1);
+  assert.ok(Math.abs(q.premium - 56.5 * 0.25) < 1e-3, `premium ${q.premium}`);
+  assert.ok(q.model.touch > 0.5);
+});
+
+test("coverQuote: payout is capped at MAX_PAYOUT_USD for a big position", async () => {
+  const q = await coverQuote(
+    { side: "long", entry: 56.5, size: 180, leverage: 2, liq: 30 },
+    { quote, now: NOW, horizon: "7d" },
+  );
+  assert.equal(q.payout, MAX_PAYOUT_USD);
+  assert.ok(q.coverage < 0.1);
+});
+
+test("coverQuote: a short buys YES and settles above the strike", async () => {
+  const q = await coverQuote(
+    { side: "short", entry: 56.5, size: 10, leverage: 10, liq: 60 },
+    { quote, now: NOW, horizon: "7d" },
+  );
+  assert.equal(q.buys, "YES");
+  assert.equal(q.strike, 55.7); // no strike above 60 in the fixture → nearest below
+  assert.ok(q.gapPct < 0);
+});
+
+test("coverQuote: no market for this liquidation throws, does not invent one", async () => {
+  await assert.rejects(
+    coverQuote({ side: "long", entry: 56.5, size: 10, leverage: 10, liq: 80 }, { quote, now: NOW }),
+    /no live market/,
+  );
+});

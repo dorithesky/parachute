@@ -240,9 +240,10 @@ export function Chart({
           {loadMs !== null && <span className="muted small">{loadMs} ms</span>}
         </div>
       </div>
+      {/* No inline skeleton: the host is always exactly chart-height, so
+          candles arriving never move the panels below (CLS, G7). */}
+      <div ref={host} className="chart-host" aria-busy={candles.length === 0} />
       {error && <p className="note warn">candles unavailable ({error}) — retrying with the price feed only</p>}
-      {!error && candles.length === 0 && <div className="skeleton chart-skeleton" aria-busy="true" />}
-      <div ref={host} className="chart-host" />
       <div className="legend">
         <span className="l">entry {entry > 0 ? fmtPrice(entry) : "—"}</span>
         <span className="l bad">liquidation {liq > 0 ? fmtPrice(liq) : "—"}</span>

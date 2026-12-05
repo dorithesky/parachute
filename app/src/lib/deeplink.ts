@@ -14,10 +14,14 @@
  *   ?preset=wick-1204   open the Dec 4 replay (also squeeze-1123)
  *   ?m=<marketId>       select that cover market and show its invariant row
  *   ?q=1                the same tour without prose (silent, captions only)
+ *   ?p=why|proof|developers
+ *                       open that page instead of the terminal (the tour uses
+ *                       it, and every page links to the others)
  *
  * Everything is read once at mount; the app then runs normally.
  */
 export type JudgeView = "world" | "phoenix" | "solflare" | "predict";
+export type Panel = "why" | "proof" | "developers";
 
 export interface Deeplink {
   /** Six-step guided tour. */
@@ -28,6 +32,8 @@ export interface Deeplink {
   trader: string | null;
   preset: string | null;
   marketId: number | null;
+  /** ?p= — which page to open (null = the terminal). */
+  panel: Panel | null;
   /** The raw query, for the developer panel. */
   href: string;
 }
@@ -40,6 +46,9 @@ export function parseDeeplink(search: string, href = ""): Deeplink {
   const trader = (p.get("trader") ?? "").trim();
   const preset = (p.get("preset") ?? "").trim().toLowerCase();
   const m = Number(p.get("m"));
+  const panelRaw = (p.get("p") ?? p.get("page") ?? "").toLowerCase();
+  const panel: Panel | null =
+    panelRaw === "why" || panelRaw === "proof" || panelRaw === "developers" ? (panelRaw as Panel) : null;
   const view =
     v === "world" || v === "phoenix" || v === "solflare" || v === "predict" ? (v as JudgeView) : null;
   return {
@@ -49,6 +58,7 @@ export function parseDeeplink(search: string, href = ""): Deeplink {
     trader: BASE58.test(trader) ? trader : null,
     preset: preset === "wick-1204" || preset === "squeeze-1123" ? preset : null,
     marketId: Number.isFinite(m) && m > 0 ? m : null,
+    panel,
     href,
   };
 }
@@ -100,42 +110,51 @@ export const JUDGE_COPY: Record<JudgeView, JudgeCopy> = {
   },
 };
 
-/** The six tour steps, in screen order. */
-export const TOUR_STEPS: { anchor: string; title: string; caption: string }[] = [
+/** The guided tour, in screen order — seven steps in about two minutes. */
+export const TOUR_STEPS: { anchor: string; title: string; caption: string; panel?: Panel }[] = [
   {
     anchor: "replay",
-    title: "1/6 · Dec 4, 22:45",
+    title: "1/7 · Dec 4, 22:45",
     caption:
       "Three real liquidation prices sat inside one five-minute candle. SOL closed above all of them, so a closing-price cover paid $0. Next opens the tape.",
   },
   {
     anchor: "cover",
-    title: "2/6 · What actually pays",
+    title: "2/7 · What actually pays",
     caption:
       "A cover struck at the liquidation price, settled on the published touch rule — did SOL reach the strike, any minute before expiry.",
   },
   {
     anchor: "rail",
-    title: "3/6 · Watch a real trader",
+    title: "3/7 · Watch a real trader",
     caption:
       "Live Jupiter Perps positions from the public leaderboard, read-only. Open one and the ladder fills with its liquidation price.",
   },
   {
     anchor: "cover",
-    title: "4/6 · Buy the cover",
+    title: "4/7 · Buy the cover",
     caption:
       "One button buys it on devnet with the demo wallet — the transaction is real and links to Solscan. Play money, real ledger.",
   },
   {
-    anchor: "invariant",
-    title: "5/6 · One dollar is one dollar",
+    anchor: "why",
+    panel: "why",
+    title: "5/7 · Why the pm-AMM",
     caption:
-      "Every live market's vault is measured on-chain every time this page loads. The ratio cannot go below 1.0000× or the badge says so.",
+      "Three tabs, live numbers: liquidity decays on schedule, a market opens with no maker, and every vault is measured against what it owes.",
   },
   {
-    anchor: "evidence",
-    title: "6/6 · Check the receipts",
+    anchor: "proof",
+    panel: "proof",
+    title: "6/7 · Check the receipts",
     caption:
-      "Markets, settlements, claims and fees on devnet, with the keeper that resolves them. Nothing here is a mock.",
+      "Markets, settlements, claims, fees and the keeper that resolves them — each line a devnet transaction.",
+  },
+  {
+    anchor: "developers",
+    panel: "developers",
+    title: "7/7 · Three lines",
+    caption:
+      "The same wallet this page is showing, read by the SDK and priced by the market — copy it and it runs.",
   },
 ];

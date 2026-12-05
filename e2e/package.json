@@ -1,0 +1,9 @@
+{
+  "name": "parachute-e2e",
+  "private": true,
+  "description": "End-to-end checks for the Parachute web app (Playwright).",
+  "type": "module",
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}

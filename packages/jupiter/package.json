@@ -1,0 +1,15 @@
+{
+  "name": "@parachute/jupiter",
+  "version": "0.3.0",
+  "description": "Read-only Jupiter Perps positions for Parachute covers.",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "files": ["src"],
+  "license": "MIT",
+  "dependencies": {
+    "@parachute/core": "0.3.0"
+  }
+}

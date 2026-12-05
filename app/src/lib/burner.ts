@@ -21,7 +21,7 @@ import {
   VersionedTransaction,
 } from "@solana/web3.js";
 import { AnchorProvider } from "@anchor-lang/core";
-import { getAssociatedTokenAddressSync } from "@solana/spl-token";
+import { getAssociatedTokenAddressSync } from "./ata";
 import { PmAmmClient } from "@pm-amm/sdk";
 import bs58 from "bs58";
 import { DEVNET_RPC, FAUCET_URL, PROGRAM_ID, USDC_MINT } from "./constants";

@@ -1,0 +1,216 @@
+/**
+ * @parachute/core — position math, touch probability, cover sizing.
+ *
+ * Zero dependencies, no Solana client: a cover quote is arithmetic over a
+ * position and the market's own reserves. That is the point of the SDK — a perp
+ * bot can put a cover on a position with three lines and no wallet.
+ *
+ * The same file is served to browsers as `/sdk/core.mjs` (generated copy —
+ * edit here, run `node scripts/sync-sdk.cjs`).
+ */
+
+/** Hard ceiling on one cover's payout, in mUSDC (devnet play money). */
+export const MAX_PAYOUT_USD = 250;
+/** Maintenance margin rate the liquidation calculator assumes (Phoenix-like). */
+export const MMR = 0.005;
+/** 30-day realised SOL vol measured 2026-12-05 (6h candles, 66%/yr). */
+export const TOUCH_SIGMA = 0.66;
+/**
+ * Default home of the published quote snapshot.
+ *
+ * In a browser this resolves next to the module (`/parachute/quote.json`), so a
+ * page can import the ESM from any host and still find the data. In Node the
+ * module is a file:// URL, so it falls back to the published copy.
+ */
+export const DEFAULT_QUOTE_URL = (() => {
+  try {
+    const u = new URL("../quote.json", import.meta.url);
+    if (u.protocol === "http:" || u.protocol === "https:") return u.href;
+  } catch {
+    /* not a URL context */
+  }
+  return "https://dorithesky.github.io/parachute/quote.json";
+})();
+
+/** Standard normal CDF (Abramowitz & Stegun 7.1.26; |err| < 7.5e-8). */
+export function normCdf(z) {
+  const t = 1 / (1 + 0.2316419 * Math.abs(z));
+  const d = 0.3989423 * Math.exp((-z * z) / 2);
+  const p =
+    d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+  return z > 0 ? 1 - p : p;
+}
+
+/** Standard normal PDF. */
+export function normPdf(z) {
+  return Math.exp((-z * z) / 2) / Math.sqrt(2 * Math.PI);
+}
+
+/**
+ * Isolated-margin liquidation price.
+ * A real exchange position should pass its own `liq`; this is the estimate the
+ * app uses for a hand-typed position.
+ */
+export function liquidationPrice({ side, entry, leverage, liq }, mmr = MMR) {
+  if (Number.isFinite(liq) && liq > 0) return liq;
+  if (!(entry > 0) || !(leverage > 0)) return 0;
+  return side === "long" ? (entry * (1 - 1 / leverage)) / (1 - mmr) : (entry * (1 + 1 / leverage)) / (1 + mmr);
+}
+
+/** Margin posted = the most a liquidation can take (isolated). */
+export function marginOf({ entry, size, leverage, margin }) {
+  if (Number.isFinite(margin) && margin > 0) return margin;
+  return (entry * size) / Math.max(leverage, 1);
+}
+
+/**
+ * Touch vs closing probability under driftless GBM, 66% vol by default
+ * (reflection principle: a barrier is reached about twice as often as the price
+ * ends past it).
+ */
+export function touchProbability(spot, strike, days, direction = "below", sigma = TOUCH_SIGMA) {
+  const t = Math.max(days / 365, 1e-9);
+  const mirrored = direction === "below" ? strike : 2 * spot - strike;
+  const d = Math.log(spot / mirrored) / (sigma * Math.sqrt(t));
+  const terminal = normCdf(-d);
+  const touch = Math.min(0.995, Math.max(0.005, 2 * terminal));
+  const otmPct = (((spot - strike) / spot) * 100) * (direction === "below" ? 1 : -1);
+  return {
+    terminal: Number(terminal.toFixed(6)),
+    touch: Number(touch.toFixed(6)),
+    otmPct: Number(otmPct.toFixed(3)),
+    days: Number(days.toFixed(4)),
+    sigma,
+  };
+}
+
+/** Where the pool sits on its value curve: V(P)/L = φ(Φ⁻¹(P)). */
+export function poolValueRatio(p) {
+  return normPdf(invNormCdf(p));
+}
+
+/** Inverse normal CDF (Acklam's rational approximation, |err| < 1.15e-9). */
+export function invNormCdf(p) {
+  if (p <= 0) return -Infinity;
+  if (p >= 1) return Infinity;
+  const a = [-3.969683028665376e1, 2.209460984245205e2, -2.759285104469687e2, 1.38357751867269e2, -3.066479806614716e1, 2.506628277459239];
+  const b = [-5.447609879822406e1, 1.615858368580409e2, -1.556989798598866e2, 6.680131188771972e1, -1.328068155288572e1];
+  const c = [-7.784894002430293e-3, -3.223964580411365e-1, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
+  const d = [7.784695709041462e-3, 3.224671290700398e-1, 2.445134137142996, 3.754408661907416];
+  const lo = 0.02425;
+  const hi = 1 - lo;
+  if (p < lo) {
+    const q = Math.sqrt(-2 * Math.log(p));
+    return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) /
+      ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+  }
+  if (p <= hi) {
+    const q = p - 0.5;
+    const r = q * q;
+    return ((((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q) /
+      (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+  }
+  const q = Math.sqrt(-2 * Math.log(1 - p));
+  return -((((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) /
+    ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1));
+}
+
+/** Fetch and cache the published quote snapshot. */
+let quoteCache = null;
+export async function loadQuote(url = DEFAULT_QUOTE_URL, fetchImpl = globalThis.fetch) {
+  if (quoteCache && quoteCache.url === url && Date.now() - quoteCache.at < 60_000) return quoteCache.data;
+  const res = await fetchImpl(url, { cache: "no-store" });
+  if (!res.ok) throw new Error(`quote.json ${res.status}`);
+  const data = await res.json();
+  quoteCache = { url, at: Date.now(), data };
+  return data;
+}
+
+/**
+ * Nearest strike that actually covers the liquidation: for a long the cover
+ * pays when SOL is below the strike, so the strike sits at or above the
+ * liquidation price; for a short, at or below.
+ */
+export function pickMarket(markets, liq, side, { rule, horizonDays, now = Date.now() / 1000 } = {}) {
+  const want = side === "long" ? (m) => m.strike >= liq * 0.9995 : (m) => m.strike <= liq * 1.0005;
+  const horizon = horizonDays ? horizonDays * 86400 * 1.05 : Infinity;
+  const usable = markets
+    .filter((m) => m.endTs - now > 60 && m.endTs - now <= horizon)
+    .filter((m) => (rule ? (rule === "touch" ? m.rule !== "expiry" : m.rule === "expiry") : true))
+    .filter(want);
+  if (usable.length === 0) return null;
+  usable.sort((a, b) =>
+    side === "long" ? a.strike - b.strike || a.endTs - b.endTs : b.strike - a.strike || a.endTs - b.endTs,
+  );
+  return usable[0];
+}
+
+/**
+ * Price a cover for one position.
+ *
+ *   const q = await coverQuote(pos, { rule: "touch", horizon: "7d" });
+ *   // { strike, premium, payout, coverage, market, model }
+ *
+ * `payout` is what the cover pays if it wins (capped at the margin at risk and
+ * MAX_PAYOUT_USD); `premium` is what it costs at the market's own price;
+ * `coverage` is payout / margin.
+ */
+export async function coverQuote(position, opts = {}) {
+  const { rule = "touch", horizon, horizonDays, quote, quoteUrl, spot, now } = opts;
+  const q = quote ?? (await loadQuote(quoteUrl, opts.fetch));
+  const px = Number.isFinite(spot) && spot > 0 ? spot : Number(q.spot);
+  const nowSecs = Number.isFinite(now) ? now : Date.now() / 1000;
+
+  const liq = liquidationPrice(position);
+  const margin = marginOf(position);
+  if (!(liq > 0) || !(margin > 0)) throw new Error("position needs an entry, size, leverage or a liquidation price");
+
+  const days = horizonDays ?? parseHorizon(horizon, q.markets, liq, position.side);
+  const market = pickMarket(q.markets, liq, position.side, { rule, horizonDays: days, now: nowSecs });
+  if (!market) throw new Error("no live market covers this liquidation price in that horizon");
+
+  const payout = Math.min(margin, MAX_PAYOUT_USD);
+  // A long is hurt below the strike, so it buys NO at the NO price; a short buys YES.
+  const perToken = position.side === "long" ? market.noPrice : market.yesPrice;
+  const premium = payout * perToken;
+  const mDays = Math.max(0, (market.endTs - nowSecs) / 86400);
+  const model = px
+    ? touchProbability(px, market.strike, mDays, market.rule === "touch-above" ? "above" : "below")
+    : null;
+
+  return {
+    marketId: market.marketId,
+    market: market.name,
+    rule: market.rule,
+    strike: market.strike,
+    endTs: market.endTs,
+    side: position.side,
+    buys: position.side === "long" ? "NO" : "YES",
+    perToken: Number(perToken.toFixed(4)),
+    premium: Number(premium.toFixed(4)),
+    payout: Number(payout.toFixed(4)),
+    coverage: Number((payout / margin).toFixed(4)),
+    margin: Number(margin.toFixed(4)),
+    liquidation: Number(liq.toFixed(4)),
+    gapPct: Number((((market.strike - liq) / liq) * 100).toFixed(2)),
+    model,
+    marketImplied: Number((perToken).toFixed(4)),
+    expectedCost: model ? Number((premium - model.touch * payout).toFixed(4)) : null,
+    spot: Number.isFinite(px) ? px : null,
+    quotedAt: q.at,
+  };
+}
+
+function parseHorizon(horizon, markets, liq, side) {
+  const key = String(horizon ?? "auto").toLowerCase();
+  if (key !== "auto") {
+    const m = /^(\d+(?:\.\d+)?)\s*(h|d|w)?$/.exec(key);
+    if (m) {
+      const n = Number(m[1]);
+      const unit = m[2] || "d";
+      return unit === "h" ? n / 24 : unit === "w" ? n * 7 : n;
+    }
+  }
+  const near = pickMarket(markets, liq, side, {});
+  return near ? Math.max(0.1, (near.endTs - Date.now() / 1000) / 86400) : 7;
+}

@@ -13,7 +13,7 @@ import {
   Transaction,
   VersionedTransaction,
 } from "@solana/web3.js";
-import { createAssociatedTokenAccountIdempotentInstruction, getAssociatedTokenAddressSync } from "@solana/spl-token";
+import { createAssociatedTokenAccountIdempotentInstruction, getAssociatedTokenAddressSync } from "./ata";
 import { CU, PROTOCOL_DAO, type MarketAccount, type PmAmmClient, type SwapDirection } from "@pm-amm/sdk";
 
 export interface SwapTxInput {

@@ -4,7 +4,7 @@
  * batched RPC call.
  */
 import { PublicKey } from "@solana/web3.js";
-import { getAssociatedTokenAddressSync } from "@solana/spl-token";
+import { getAssociatedTokenAddressSync } from "./ata";
 import type { MarketAccount, PmAmmClient } from "@pm-amm/sdk";
 import { CATALOG_URL } from "./constants";
 import { fetchMarkets, marketState, type MarketState } from "./helpers";

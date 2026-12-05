@@ -6,22 +6,36 @@
  * Escape, the ✕, or the last step's Done ends it.
  */
 import { useEffect, useState } from "react";
-import { TOUR_STEPS } from "../lib/deeplink";
+import { TOUR_STEPS, type Panel } from "../lib/deeplink";
 
-export function JudgeTour({ quiet, onDone }: { quiet: boolean; onDone: () => void }) {
+export function JudgeTour({
+  quiet,
+  onDone,
+  onPanel,
+}: {
+  quiet: boolean;
+  onDone: () => void;
+  /** The tour crosses pages: a step may live on /why, /proof or /developers. */
+  onPanel?: (panel: Panel | null) => void;
+}) {
   const [i, setI] = useState(0);
   const step = TOUR_STEPS[Math.min(i, TOUR_STEPS.length - 1)];
 
   useEffect(() => {
-    const el = document.querySelector(`[data-tour="${step.anchor}"]`);
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, [step.anchor]);
+    onPanel?.(step.panel ?? null);
+    const t = setTimeout(() => {
+      const el = document.querySelector(`[data-tour="${step.anchor}"]`);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      else window.scrollTo({ top: 0, behavior: "smooth" });
+    }, 260);
+    return () => clearTimeout(t);
+  }, [step.anchor, step.panel, onPanel]);
 
   useEffect(() => {
     const t = setTimeout(() => {
       if (i >= TOUR_STEPS.length - 1) onDone();
       else setI((v) => v + 1);
-    }, 20_000);
+    }, 18_000);
     return () => clearTimeout(t);
   }, [i, onDone]);
 

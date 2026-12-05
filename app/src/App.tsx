@@ -28,7 +28,7 @@ import {
   type PerpPosition,
   type PositionLookup,
 } from "./lib/positions";
-import { JUDGE_COPY, parseDeeplink, type JudgeView } from "./lib/deeplink";
+import { JUDGE_COPY, parseDeeplink, type JudgeView, type Panel } from "./lib/deeplink";
 import { TopBar } from "./views/TopBar";
 import { Hero } from "./views/Hero";
 import { TraderRail } from "./views/TraderRail";
@@ -43,6 +43,11 @@ import { touchModel } from "./lib/touch";
 // The chart library is the largest single dependency; it loads after first paint
 // so the page is interactive before the trading terminal arrives.
 const Chart = lazy(() => import("./views/Chart").then((m) => ({ default: m.Chart })));
+// The three evidence pages are their own chunks: the terminal's first paint must
+// not carry the argument it does not show.
+const Why = lazy(() => import("./views/Why").then((m) => ({ default: m.Why })));
+const Proof = lazy(() => import("./views/Proof").then((m) => ({ default: m.Proof })));
+const Developers = lazy(() => import("./views/Developers").then((m) => ({ default: m.Developers })));
 import { MarketsTable } from "./views/MarketsTable";
 import { HoldingsPanel } from "./views/HoldingsPanel";
 import { Evidence } from "./views/Evidence";
@@ -95,10 +100,25 @@ export default function App() {
   const [stepperOpen, setStepperOpen] = useState(false);
 
   // deep-link surfaces
+  const [panel, setPanel] = useState<Panel | null>(link.panel);
   const [tour, setTour] = useState(link.judge);
   const [view, setView] = useState<JudgeView | null>(link.view);
   const [preset, setPreset] = useState<string | null>(link.preset);
   const [linkNote, setLinkNote] = useState<string | null>(null);
+
+  // Switching pages keeps the app mounted (no reload), and the URL keeps the
+  // address bar honest so any page can be copied or shared.
+  const goPanel = useCallback((next: Panel | null) => {
+    setPanel(next);
+    try {
+      const url = new URL(window.location.href);
+      if (next) url.searchParams.set("p", next);
+      else url.searchParams.delete("p");
+      window.history.replaceState(null, "", url.toString());
+    } catch {
+      /* history is a nicety; the click still works */
+    }
+  }, []);
 
   // --- price ---------------------------------------------------------------
   const loadSpot = useCallback(async () => {
@@ -425,6 +445,28 @@ export default function App() {
       </>
     ) : null;
 
+  const nav = (
+    <nav className="pnav" aria-label="Pages">
+      <button className={panel === null ? "on" : ""} onClick={() => goPanel(null)} aria-current={panel === null ? "page" : undefined}>
+        Terminal
+      </button>
+      <button className={panel === "why" ? "on" : ""} onClick={() => goPanel("why")} aria-current={panel === "why" ? "page" : undefined}>
+        Why pm-AMM
+      </button>
+      <button className={panel === "proof" ? "on" : ""} onClick={() => goPanel("proof")} aria-current={panel === "proof" ? "page" : undefined}>
+        Proof
+      </button>
+      <button className={panel === "developers" ? "on" : ""} onClick={() => goPanel("developers")} aria-current={panel === "developers" ? "page" : undefined}>
+        Developers
+      </button>
+      {panel !== null && (
+        <button className="back" onClick={() => goPanel(null)}>
+          ← back to the terminal
+        </button>
+      )}
+    </nav>
+  );
+
   return (
     <div className="shell">
       <TopBar
@@ -460,6 +502,19 @@ export default function App() {
         </div>
       )}
 
+      {nav}
+
+      {panel !== null ? (
+        <main className="panel-main">
+          <Suspense fallback={<p className="card skeleton tall" aria-busy="true" />}>
+            {panel === "why" && (
+              <Why client={client} markets={markets} spot={spot ? spot.price : null} onBack={() => goPanel(null)} />
+            )}
+            {panel === "proof" && <Proof />}
+            {panel === "developers" && <Developers address={addr} />}
+          </Suspense>
+        </main>
+      ) : (
       <main>
         <Hero
           best={best}
@@ -517,7 +572,16 @@ export default function App() {
           </div>
 
           <div className="col">
-            <Suspense fallback={<div className="card skeleton chart-skeleton" aria-busy="true" />}>
+            <Suspense
+              fallback={
+                <section className="card terminal" aria-busy="true">
+                  <div className="chart-head">
+                    <h2>SOL price and cover levels</h2>
+                  </div>
+                  <div className="skeleton chart-skeleton" />
+                </section>
+              }
+            >
               <ErrorBoundary label="The chart could not render">
               <Chart
                 liq={liq}
@@ -629,6 +693,7 @@ export default function App() {
         <TractionPanel />
         <Evidence marketsCount={markets.length} />
       </main>
+      )}
 
       <footer>
         <span>
@@ -641,7 +706,9 @@ export default function App() {
         </span>
       </footer>
 
-      {tour && <JudgeTour quiet={link.quiet} onDone={() => setTour(false)} />}
+      {tour && (
+        <JudgeTour quiet={link.quiet} onDone={() => setTour(false)} onPanel={goPanel} />
+      )}
       {preset && (
         <ErrorBoundary label="The replay could not render">
           <ReplayModal windowId={preset} onClose={() => setPreset(null)} />

@@ -1,0 +1,15 @@
+{
+  "name": "@parachute/cli",
+  "version": "0.3.0",
+  "description": "parachute-quote — price a liquidation cover from a shell.",
+  "type": "module",
+  "bin": {
+    "parachute-quote": "./bin/parachute-quote.mjs"
+  },
+  "files": ["bin"],
+  "license": "MIT",
+  "dependencies": {
+    "@parachute/core": "0.3.0",
+    "@parachute/jupiter": "0.3.0"
+  }
+}

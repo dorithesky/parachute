@@ -6,6 +6,6 @@ export default defineConfig({
   base: "/parachute/",
   plugins: [react()],
   define: { global: "globalThis" },
-  build: { target: "es2020", sourcemap: false },
+  build: { target: "es2022", sourcemap: false, esbuild: { legalComments: "none" } },
   optimizeDeps: { esbuildOptions: { define: { global: "globalThis" } } },
 });

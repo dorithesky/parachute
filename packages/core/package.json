@@ -1,0 +1,15 @@
+{
+  "name": "@parachute/core",
+  "version": "0.3.0",
+  "description": "Position math, touch probability and cover sizing for Parachute — no dependencies.",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "files": ["src"],
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/"
+  }
+}
