@@ -1,18 +1,18 @@
-# Submission copy — Parachute v2
+# Submission copy — Parachute v3 (submitted 2026-12-06)
 
 **Hackathon:** Solana Perps & Prediction Markets — deadline 2026-12-08 16:00 ET (2026-12-09 06:00 KST)
 
 | Form field | Value |
 | --- | --- |
 | Project name | Parachute |
-| Tagline (one line) | Your perp doesn't have to get wiped out: Parachute reads your live position, opens the cover at your liquidation price on the pm-AMM, and buys it in one tap. |
+| Tagline (one line) | Your perp doesn't have to get wiped out. Parachute reads any live position — yours or a public trader's — and covers it at the liquidation price, on a rule that pays when the price actually touches it. |
 | GitHub | https://github.com/dorithesky/parachute |
-| Live demo | https://dorithesky.github.io/parachute/ (devnet, no wallet needed; connect a wallet read-only or paste an address) |
-| Video | https://dorithesky.github.io/parachute/demo.mp4 (2:40, narrated) |
+| Live demo | https://dorithesky.github.io/parachute/?v=judge (devnet, no wallet needed) |
+| Video | https://dorithesky.github.io/parachute/demo.mp4 (2:03, narrated, captions) |
 | Sponsor track | Best use of the pm-AMM (PREDICT Spark) |
 | Categories | Perpetuals, Prediction Markets, Trading, Consumer |
 
-## Description (v2 — paste into the form)
+## Description (v3 — saved on the form 2026-12-06; kept here verbatim)
 
 **The problem.** A leveraged perp has one catastrophic state: liquidation takes the whole margin.
 A trader's tools today are a stop loss, more margin, or a partial close — none of them puts a ceiling

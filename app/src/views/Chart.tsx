@@ -95,7 +95,13 @@ export function Chart({
     chart.current = c;
     series.current = s;
     return () => {
-      c.remove();
+      // The chart can be torn down while its own resize observer is still
+      // queued (a page switch); the library then throws "Object is disposed".
+      try {
+        c.remove();
+      } catch {
+        /* already gone */
+      }
       chart.current = null;
       series.current = null;
     };

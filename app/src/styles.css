@@ -1721,7 +1721,6 @@ a.buy {
   margin: 0 0 18px;
 }
 .panel-head h1 {
-  font-family: inherit;
   font-size: clamp(24px, 3.2vw, 34px);
   line-height: 1.15;
   letter-spacing: -0.025em;

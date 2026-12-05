@@ -7,7 +7,9 @@ you buy the cover in one tap. If SOL ends past your liquidation price at expiry,
 pays you the margin you would have lost.
 
 - **Live app (devnet, no wallet needed):** https://dorithesky.github.io/parachute/
-- **Demo video (2:40):** https://dorithesky.github.io/parachute/demo.mp4
+- **Demo video (2:03):** https://dorithesky.github.io/parachute/demo.mp4
+- **2-minute judge route:** https://dorithesky.github.io/parachute/?v=judge
+- **Why / Proof / Developers:** `?p=why`, `?p=proof`, `?p=developers`
 - **Built for:** Solana Perps & Prediction Markets Hackathon, 1–8 December 2026
 - **On-chain:** pm-AMM devnet program `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y`
 - **Oracle:** Pyth SOL/USD read straight from the on-chain account (no API key)
