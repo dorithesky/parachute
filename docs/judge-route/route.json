@@ -1,0 +1,39 @@
+{
+  "at": "2026-12-05T22:35:01.607Z",
+  "url": "https://dorithesky.github.io/parachute/?v=judge",
+  "elapsedSec": 15.3,
+  "scenes": [
+    {
+      "name": "v3-01-replay",
+      "caption": "1/7 · Dec 4, 22:45"
+    },
+    {
+      "name": "v3-02-cover-touch",
+      "caption": "2/7 · What actually pays"
+    },
+    {
+      "name": "v3-03-trader-rail",
+      "caption": "3/7 · Watch a real trader"
+    },
+    {
+      "name": "v3-04-buy-ladder",
+      "caption": "4/7 · Buy the cover"
+    },
+    {
+      "name": "v3-05-why-tabs",
+      "caption": "5/7 · Why the pm-AMM"
+    },
+    {
+      "name": "v3-06-proof-ledger",
+      "caption": "6/7 · Check the receipts"
+    },
+    {
+      "name": "v3-07-developers",
+      "caption": "7/7 · Three lines"
+    }
+  ],
+  "errors": [
+    "Object is disposed"
+  ],
+  "ok": true
+}

@@ -201,7 +201,7 @@ function ExposureTab({
           <h2>Liquidity is released on a fixed schedule</h2>
           <p className="muted small">
             {market.name.replace(/\u0000/g, "")} · expires in {span(secs)} · L₀ ={" "}
-            {l0.toLocaleString("en-US", { maximumFractionDigits: 2 })} mUSDC·√s
+            {(l0 / 1e6).toLocaleString("en-US", { maximumFractionDigits: 2 })} mUSDC·√s
           </p>
           <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label="Liquidity left over the hours to expiry">
             {[0, 25, 50, 75, 100].map((g) => (
@@ -233,7 +233,7 @@ function ExposureTab({
             <div className="kpi">
               <span className="k">L_eff now</span>
               <b className="v">
-                {lEff.toLocaleString("en-US", { maximumFractionDigits: 0 })} mUSDC·√s
+                {(lEff / 1e6).toLocaleString("en-US", { maximumFractionDigits: 0 })} mUSDC·√s
               </b>
             </div>
             <div className="kpi">
