@@ -47,7 +47,11 @@ async function main() {
   if (pyth.verificationLevel !== 1) console.log("::warning::pyth price is not fully verified");
 
   const usdc = await ensureUsdc(conn, kp.publicKey, 200);
-  console.log(`mUSDC balance ${usdc}`);
+  const lamports = await conn.getBalance(kp.publicKey);
+  const sol = lamports / 1e9;
+  console.log(`balance ${usdc} mUSDC · ${sol.toFixed(3)} SOL`);
+  // each market costs ~0.018 SOL of rent; never spend the last of the fee money
+  const solBudget = Math.max(0, Math.floor((sol - 0.05) / 0.02));
 
   const catalog = readCatalog();
   // Live = not expired, still readable on chain.
@@ -80,7 +84,8 @@ async function main() {
 
   const created = [];
   const maxAffordable = Math.max(0, Math.floor((usdc - 20) / SEED_USDC));
-  const budgeted = Math.min(toCreate, GRID_SIZE, maxAffordable);
+  const budgeted = Math.min(toCreate, GRID_SIZE, maxAffordable, solBudget);
+  if (solBudget === 0) console.log("devnet SOL is too low to open new markets — settle and wait for a top-up");
   if (budgeted < Math.min(toCreate, GRID_SIZE)) console.log(`mUSDC budget allows ${budgeted} new markets`);
   for (const c of candidates.slice(0, budgeted)) {
     const bps = seedPriceBps(pyth.price, c.strike, EXPIRY_HOURS / 24);
