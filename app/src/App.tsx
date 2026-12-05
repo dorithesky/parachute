@@ -81,6 +81,7 @@ export default function App() {
   // cover selection
   const [maturityKey, setMaturityKey] = useState<string | null>(null);
   const [pickedId, setPickedId] = useState<number | null>(null);
+  const [paidPremium, setPaidPremium] = useState<Record<number, number>>({});
 
   // --- price ---------------------------------------------------------------
   const loadSpot = useCallback(async () => {
@@ -308,6 +309,7 @@ export default function App() {
         minOutput(q),
       );
       setBuy({ status: "done", sig });
+      setPaidPremium((prev) => ({ ...prev, [market.marketId]: selected.premium }));
       await refresh();
       await loadMarkets();
       await refreshHoldings();
@@ -738,7 +740,11 @@ export default function App() {
                 {(buy.status === "done" || covered) && (
                   <div className="covered">
                     <b>
-                      Covered — floor at {fmtUsd(myCover ? -margin + myCover.tokens * 1 - (selected?.premium ?? 0) : floor, 2)}
+                      {myCover && paidPremium[myCover.market.marketId] !== undefined
+                        ? `Covered — floor at ${fmtUsd(-margin + myCover.tokens - paidPremium[myCover.market.marketId], 2)}`
+                        : myCover
+                          ? `Covered — ${fmtUsd(myCover.tokens, 2)} payout at expiry`
+                          : `Covered — floor at ${fmtUsd(floor, 2)}`}
                     </b>
                     <span className="muted small">
                       {myCover ? `${myCover.tokens.toFixed(2)} tokens · ` : ""}

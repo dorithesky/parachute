@@ -32,7 +32,7 @@ const {
 const FRONT_HOURS = Number(process.env.FRONT_HOURS || 48);
 const FRONT_SEED = Number(process.env.FRONT_SEED || 400);
 const FRONT_WITHIN_HOURS = Number(process.env.FRONT_WITHIN_HOURS || 36);
-const MIN_SOL = Number(process.env.MIN_SOL || 0.03);
+const MIN_SOL = Number(process.env.MIN_SOL || 0.026);
 const MMR = 0.005;
 
 const roundStrike = (p) => Math.ceil(p * 2) / 2; // up to the nearest $0.50
