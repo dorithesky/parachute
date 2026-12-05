@@ -106,7 +106,7 @@ export const TOUR_STEPS: { anchor: string; title: string; caption: string }[] = 
     anchor: "replay",
     title: "1/6 · Dec 4, 22:45",
     caption:
-      "Three real liquidation prices sat inside one five-minute candle. SOL closed above all of them, so a closing-price cover paid $0. Tap to see the tape.",
+      "Three real liquidation prices sat inside one five-minute candle. SOL closed above all of them, so a closing-price cover paid $0. Next opens the tape.",
   },
   {
     anchor: "cover",
@@ -124,7 +124,7 @@ export const TOUR_STEPS: { anchor: string; title: string; caption: string }[] = 
     anchor: "cover",
     title: "4/6 · Buy the cover",
     caption:
-      "One button, a devnet swap: quote → sign with the burner → confirm on Solscan. Play money, real transactions.",
+      "One button buys it on devnet with the demo wallet — the transaction is real and links to Solscan. Play money, real ledger.",
   },
   {
     anchor: "invariant",

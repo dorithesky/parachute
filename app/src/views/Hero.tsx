@@ -10,12 +10,14 @@ export function Hero({
   margin,
   liq,
   marketsCount,
+  loading,
   banner,
 }: {
   best: CoverOption | null;
   margin: number;
   liq: number;
   marketsCount: number;
+  loading?: boolean;
   banner?: ReactNode | null;
 }) {
   return (
@@ -49,6 +51,8 @@ export function Hero({
           </div>
           <CoverageBadge payout={best.payout} margin={margin} depthLimit={best.depthLimit} />
         </>
+      ) : loading ? (
+        <p className="muted small">Reading cover markets from devnet…</p>
       ) : (
         liq > 0 && (
           <p className="note warn">

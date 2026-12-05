@@ -459,7 +459,14 @@ export default function App() {
       )}
 
       <main>
-        <Hero best={best} margin={margin} liq={liq} marketsCount={markets.length} banner={banner} />
+        <Hero
+          best={best}
+          margin={margin}
+          liq={liq}
+          marketsCount={markets.length}
+          loading={marketsLoading}
+          banner={banner}
+        />
 
         <section className="stage">
           <div className="col">

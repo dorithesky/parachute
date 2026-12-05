@@ -1,0 +1,8 @@
+ok 1 - the five captured answers
+ok 2 - the position handed to the cover math
+ok 3 - G1 — determinism
+ok 4 - schema changes are said out loud, never swallowed
+ok 5 - G1 live (LIVE=1)
+# tests 14
+# pass 14
+# fail 0

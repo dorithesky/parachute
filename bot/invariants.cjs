@@ -41,7 +41,8 @@ async function main() {
 
   const catalogBody = JSON.parse(fs.readFileSync(CATALOG, "utf8"));
   const entries = (Array.isArray(catalogBody) ? catalogBody : catalogBody.markets || []).filter(
-    (m) => Number.isFinite(m.marketId),
+    // `hidden` is the keeper's archive flag; the app does not show those markets.
+    (m) => Number.isFinite(m.marketId) && !m.hidden,
   );
 
   const pdas = entries.map((e) => pm.marketPda(e.marketId));

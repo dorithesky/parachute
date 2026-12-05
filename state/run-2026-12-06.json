@@ -20,5 +20,49 @@
     "builderLamports": 27773825,
     "builderSol": 0.027773825,
     "slot": 529864407
-  }
+  },
+  "gates": {
+    "G0": {
+      "ok": true,
+      "jupCount": 3,
+      "coinbaseCandles": 350,
+      "builderSol": 0.027773825,
+      "note": "jup>=1, cb>=3, builder 0.027773825 within 1e-4"
+    },
+    "G1": {
+      "ok": true,
+      "detail": "5 captured fixtures + 3 wallets x 5 parses = 15/15 identical; live API 3 wallets x 5 fetches = 15/15 identical",
+      "evidence": [
+        "app/src/lib/positions.test.ts",
+        "state/parser-live-15.txt"
+      ]
+    },
+    "G2": {
+      "ok": true,
+      "detail": "8 traders rendered",
+      "evidence": "app/public/watchlist.json"
+    },
+    "G-I": {
+      "ok": true,
+      "detail": "19/19 live markets at ratio >= 1.0000 (min 4.674062x, 3 with supply, slot 529868495)",
+      "evidence": "app/public/invariants.json"
+    },
+    "G-J1": {
+      "ok": true,
+      "detail": "?trader= auto-filled a live position (read at 20:47:02Z); ?preset=wick-1204 opened the replay modal"
+    },
+    "deploy": {
+      "ok": true,
+      "url": "https://dorithesky.github.io/parachute/",
+      "commit": null,
+      "note": "gh-pages deploy 7c56682; live HTML/JS asset index loaded and verified"
+    }
+  },
+  "policy": {
+    "frontEnabled": false,
+    "minSol": 0.0312,
+    "settleReserve": 0.0034,
+    "guard": "bot/create-markets.cjs reads bot/keeper-policy.json and opens nothing unless frontEnabled or --force"
+  },
+  "updatedAt": "2026-12-05T20:54:16.983Z"
 }

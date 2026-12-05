@@ -112,6 +112,8 @@ export function InvariantBadge({
   }, [client, markets]);
 
   const ok = file ? file.ok === file.checked : false;
+  const ageH = file ? (Date.now() - new Date(file.checkedAt).getTime()) / 3_600_000 : 0;
+  const stale = ageH > 2;
   const label = file
     ? ok
       ? `100% collateral · ${file.ok}/${file.checked}`
@@ -129,6 +131,7 @@ export function InvariantBadge({
         <span className="inv-dot" />
         <span className="inv-label">{label}</span>
         {file?.minRatio != null && <span className="inv-ratio">{file.minRatio.toFixed(4)}×</span>}
+        {file && stale && <span className="inv-age">{ageH < 24 ? `${Math.round(ageH)}h old` : `${Math.round(ageH / 24)}d old`}</span>}
         {file && <span className="inv-slot">slot {file.slot.toLocaleString("en-US")}</span>}
       </button>
 
