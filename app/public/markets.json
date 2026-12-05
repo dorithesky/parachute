@@ -7,7 +7,9 @@
     "createdAt": "2026-12-05T04:06:20.000Z",
     "hidden": true,
     "resolved": true,
-    "winningSide": "no"
+    "winningSide": "no",
+    "recoveryTries": 2,
+    "recovered": true
   },
   {
     "marketId": 250992413211331,
@@ -48,7 +50,20 @@
     "resolved": true,
     "winningSide": "no",
     "resolveSig": "4a4D7j6B7iWcCQMWuErTwPgVpwz8hMvaabB6FsuaVo8JetgU8yVhu8K6ju1MwpaULBhc5VpKmCmPtvBTFVZwfg1z",
-    "resolvedPyth": 56.9072575
+    "resolvedPyth": 56.9072575,
+    "recoveryTries": 2
+  },
+  {
+    "marketId": 197185034513976,
+    "strike": 65,
+    "endTs": 1796447030,
+    "name": "SOL >= $65 claim test 04:56",
+    "createdAt": "2026-12-05T04:56:50.906Z",
+    "test": true,
+    "resolved": true,
+    "winningSide": "no",
+    "resolveSig": "3rFgZRXp4KxzzqHzSK5JyTT1KBxV9rdr7urw7v2Zi6cHCxT5Yari3k831z8ZyuBXb8GsYTy98QRU9z7K15iDrvj4",
+    "resolvedPyth": 57.41813341
   },
   {
     "marketId": 196480400622103,
@@ -67,7 +82,9 @@
     "createdAt": "2026-12-05T04:05:00.000Z",
     "hidden": true,
     "resolved": true,
-    "winningSide": "yes"
+    "winningSide": "yes",
+    "recoveryTries": 2,
+    "recovered": true
   },
   {
     "marketId": 135512078910967,
@@ -165,7 +182,9 @@
     "resolved": true,
     "winningSide": "no",
     "resolveSig": "RG5m7GH5Ckg4DbqqpcRDrZnZqtrt8aB2FiPsDfEk7LkTYocmXnAVFZasFYCSMM46sVk6uW7FhWswpu8rQ4Xz9gc",
-    "resolvedPyth": 56.9291539
+    "resolvedPyth": 56.9291539,
+    "recoveryTries": 2,
+    "recovered": true
   },
   {
     "marketId": 21828205333112,

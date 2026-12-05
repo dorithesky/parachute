@@ -594,7 +594,7 @@ export default function App() {
           <ol>
             <li>
               A cover market is a binary pm-AMM market: “SOL ≥ $X at expiry”. The keeper opens a
-              strike grid around spot every few hours ({markets.length} live now).
+              strike grid around spot every day ({markets.length} live now).
             </li>
             <li>
               Buying the cover = buying the losing side of your liquidation (NO for a long, YES for a

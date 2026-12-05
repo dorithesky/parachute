@@ -66,11 +66,19 @@ async function main() {
     if (endTs + GRACE_SECS > now) continue;
 
     if (m.resolved) {
-      // Already settled: record it in the catalogue and recover liquidity.
+      // Already settled: record it in the catalogue and recover liquidity once
+      // (the program refuses withdrawLiquidity after resolution, so recovery is
+      // claim_lp_residuals + claim_winnings; a second pass has nothing to take).
       entry.resolved = true;
       entry.winningSide = m.winningSide === 2 ? "no" : "yes";
-      const recycled = await recycle(pm, pda, entry.marketId, true);
-      if (recycled) results.push({ marketId: entry.marketId, action: "recycled", ...recycled });
+      if (!entry.recovered && (entry.recoveryTries || 0) < 2) {
+        const recycled = await recycle(pm, pda, entry.marketId, true);
+        entry.recoveryTries = (entry.recoveryTries || 0) + 1;
+        if (recycled) {
+          entry.recovered = true;
+          results.push({ marketId: entry.marketId, action: "recycled", ...recycled });
+        }
+      }
       continue;
     }
 
