@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T22:30:01.132Z",
+  "generatedAt": "2026-12-05T23:17:00.820Z",
   "cluster": "devnet",
   "program": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
   "collateral": "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
@@ -677,8 +677,9 @@
         "results": []
       }
     ],
-    "lastResolveUrl": "https://github.com/dorithesky/parachute/blob/main/bot/last-resolve.json",
-    "lastCreateUrl": "https://github.com/dorithesky/parachute/blob/main/bot/last-create.json",
+    "lastResolveUrl": "https://github.com/dorithesky/parachute/blob/main/bot/resolve-markets.cjs",
+    "lastCreateUrl": "https://github.com/dorithesky/parachute/blob/main/bot/create-markets.cjs",
+    "touchRuleUrl": "https://github.com/dorithesky/parachute/blob/main/bot/lib/touch.cjs",
     "ledgerUrl": "https://github.com/dorithesky/parachute/blob/main/docs/resolutions.json",
     "coversUrl": "https://github.com/dorithesky/parachute/blob/main/docs/covers.json",
     "rulesUrl": "https://github.com/dorithesky/parachute/blob/main/docs/rules.md",

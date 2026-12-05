@@ -139,8 +139,11 @@ const out = {
     : null,
   keeper: {
     runs: keeperRuns,
-    lastResolveUrl: "https://github.com/dorithesky/parachute/blob/main/bot/last-resolve.json",
-    lastCreateUrl: "https://github.com/dorithesky/parachute/blob/main/bot/last-create.json",
+    // The keeper's run logs are git-ignored (they are state, not source); the
+    // page shows their latest lines inline and links the code that wrote them.
+    lastResolveUrl: "https://github.com/dorithesky/parachute/blob/main/bot/resolve-markets.cjs",
+    lastCreateUrl: "https://github.com/dorithesky/parachute/blob/main/bot/create-markets.cjs",
+    touchRuleUrl: "https://github.com/dorithesky/parachute/blob/main/bot/lib/touch.cjs",
     ledgerUrl: "https://github.com/dorithesky/parachute/blob/main/docs/resolutions.json",
     coversUrl: "https://github.com/dorithesky/parachute/blob/main/docs/covers.json",
     rulesUrl: "https://github.com/dorithesky/parachute/blob/main/docs/rules.md",

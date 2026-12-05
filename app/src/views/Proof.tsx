@@ -314,6 +314,7 @@ export function Proof() {
             candles for the touch rule), settles what has expired, writes the evidence into the
             transaction memo, and re-measures the vaults hourly.
           </p>
+          <p className="muted small">Last runs (the log is state, kept out of git; these lines are the tail):</p>
           {(file?.keeper.runs ?? []).slice(-3).map((r: any, i: number) => (
             <p key={i} className="mono xsmall muted">
               {stamp(r.at)} · {r.actions} settle{r.actions === 1 ? "" : "s"} · spot{" "}
@@ -322,9 +323,14 @@ export function Proof() {
             </p>
           ))}
           <div className="links">
-            <a href={file?.keeper.lastResolveUrl ?? `${REPO_URL}/blob/main/bot/last-resolve.json`} target="_blank" rel="noreferrer">
-              keeper log ↗
+            <a href={file?.keeper.lastResolveUrl ?? `${REPO_URL}/blob/main/bot/resolve-markets.cjs`} target="_blank" rel="noreferrer">
+              keeper source ↗
             </a>
+            {file?.keeper.touchRuleUrl && (
+              <a href={file.keeper.touchRuleUrl} target="_blank" rel="noreferrer">
+                touch rule ↗
+              </a>
+            )}
             <a href={file?.keeper.ledgerUrl ?? `${REPO_URL}/blob/main/docs/resolutions.json`} target="_blank" rel="noreferrer">
               settlement ledger ↗
             </a>
