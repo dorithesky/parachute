@@ -1,0 +1,64 @@
+name: Cover-market keeper
+
+# Opens the strike grid and settles expired cover markets from the on-chain Pyth
+# price. The whole run is a public log: the price it read, the side it chose and
+# the transaction signatures are in the summary at the bottom of each run.
+
+on:
+  schedule:
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "resolve, create, or both"
+        type: choice
+        options: [both, resolve, create]
+        default: both
+
+permissions:
+  contents: write
+
+concurrency:
+  group: keeper
+  cancel-in-progress: false
+
+jobs:
+  keeper:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: bot/package-lock.json
+      - name: Install keeper deps
+        working-directory: bot
+        run: npm ci
+
+      - name: Resolve expired cover markets (Pyth on-chain)
+        if: ${{ github.event.inputs.mode != 'create' }}
+        env:
+          BUILDER_KEYPAIR: ${{ secrets.BUILDER_KEYPAIR }}
+        run: node bot/resolve-markets.cjs
+
+      - name: Open / replenish the strike grid
+        if: ${{ github.event.inputs.mode != 'resolve' }}
+        env:
+          BUILDER_KEYPAIR: ${{ secrets.BUILDER_KEYPAIR }}
+          MIN_LIVE: "6"
+          SEED_USDC: "40"
+          EXPIRY_HOURS: "24"
+        run: node bot/create-markets.cjs
+
+      - name: Commit the market catalogue
+        run: |
+          git config user.name "parachute-keeper"
+          git config user.email "keeper@users.noreply.github.com"
+          git add app/public/markets.json
+          if git diff --cached --quiet; then
+            echo "catalogue unchanged"
+          else
+            git commit -m "keeper: update cover-market catalogue [skip ci]"
+            git push
+          fi

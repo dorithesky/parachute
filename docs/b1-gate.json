@@ -1,0 +1,49 @@
+{
+  "gate": "B1 — pm-AMM devnet end-to-end (create -> buy cover -> resolve -> claim)",
+  "when": "2026-12-05T12:53Z..13:12Z (04:53Z..05:12Z UTC)",
+  "cluster": "devnet",
+  "program": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
+  "collateral": "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ (mUSDC)",
+  "builder_wallet": "Q4ibdQbG6BXQaEcrKDknDph9sYsGkUFhzQK784KF947",
+  "oracle": {
+    "source": "Pyth SOL/USD PriceUpdateV2 on mainnet, read directly from the account",
+    "account": "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
+    "feed_id": "0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+    "note": "The devnet legacy Pyth account is stale (price 139.8, published 2024-08-29) and the legacy mainnet account is stale too (2024-11-02); the PriceUpdateV2 account above is current."
+  },
+  "cycles": [
+    {
+      "result": "cover not needed — market resolved YES (SOL above strike), NO tokens expired worthless, as designed",
+      "marketId": 135927303959914,
+      "marketPda": "26F9vzG7X7r9A8CE1KCjGD2tfgoHi3CuPvXpefmBkxv5",
+      "name": "SOL >= $47.5 at expiry (cover gate)",
+      "strike": 47.5,
+      "pythSolAtCreate": 56.24804959,
+      "pythSolAtResolve": 56.507,
+      "txs": {
+        "createMarket": "57NpxCMWQkqryUX7AT1g3x9m1SDSet755G3S8HKfsUKGDwVLcLt244VXZp1wBCAvYSaDdNpGh2BW1N2zNmoMhhp2",
+        "buyCover_usdcToNo": "3xMW3j7i8cHGWYT2fAYK81DZVqDYtLmQKSD5EoeHo12mJz9n55VyGKwxmhDX2EsBS7BzdhmEPLhvDuyotPxM5Gxq",
+        "resolveMarket_yes": "dP6UpomqUKzXt9CStuTcvbi81GB7APWFeTgknMFbVE8RyNzAzbsfrUFVhPSGRuBEbRqkK3nMvELpzmJfoa2sf4A",
+        "claimWinnings": "3rMf1cKX12n6wMxhDUnPp82DWSxDwwA6UoK3ZtEJQ8Q6aMZteLUTzBrXwDqjSiroCrSsqyrSxMHwBKgbS6hubW8G"
+      },
+      "cover": { "usdcIn": 5, "tokens": 5.670461, "payout": 0 }
+    },
+    {
+      "result": "cover PAID — market resolved NO (SOL below strike), 5.67 NO tokens claimed for 5.67 mUSDC",
+      "marketId": 274304988966286,
+      "marketPda": "E1trtEGSeqv9cXJ42qArqL16wXZYK2P3HRVDFBzpePri",
+      "name": "SOL >= $65.5 at expiry (cover gate)",
+      "strike": 65.5,
+      "pythSolAtCreate": 56.507,
+      "pythSolAtResolve": 56.6924,
+      "txs": {
+        "createMarket": "52k9tFmY3otHwSDx7XeZNWxg3yWiFUoUtEp6nCHuncdgBUuBm2FoWMQoRNy6TQF28kq4CkuXPZ7CT8A4J6nYqmj9",
+        "buyCover_usdcToNo": "3CJ8gCE1SjTSSMA4dTNnrGeVRkHF5RkVmrBPxNzgzpyej65qXH7NT6NVxwEtTiUesRz5592EhBJmZYHo9o1bS2Qg",
+        "resolveMarket_no": "5fy86beTiPD9DyMoNGZ2K2Hw6wkMduJYLDCtJeGhdEb3CACbBVi5D8PHQXriGGy3Q71bqbXixtVjSuB1dvbmB7Qk",
+        "claimWinnings": "tAR4oCGFzvQyqSZVBn26B64Cdf6KFPC7xbGhKPJMYvuun7hPb12s5W7UWZajKhngsK7acoSudXTihDjyE6myUZU"
+      },
+      "cover": { "usdcIn": 5, "tokens": 5.670582, "payout": 5.670582 },
+      "walletMusdc": { "afterMarketCreateAndCover": 890.1, "afterClaim": 895.770582 }
+    }
+  ]
+}

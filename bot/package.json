@@ -1,0 +1,17 @@
+{
+  "name": "parachute-keeper",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Parachute keeper: opens pm-AMM cover markets and resolves them from the on-chain Pyth price.",
+  "scripts": {
+    "create": "node create-markets.cjs",
+    "resolve": "node resolve-markets.cjs"
+  },
+  "dependencies": {
+    "@anchor-lang/core": "^1.0.0",
+    "@pm-amm/sdk": "^0.2.0",
+    "@solana/spl-token": "^0.4.0",
+    "@solana/web3.js": "^1.98.0",
+    "bs58": "^5.0.0"
+  }
+}

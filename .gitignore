@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.refs/
+scripts/.devnet/
+*.log
+.DS_Store
+bot/last-create.json
+bot/last-resolve.json

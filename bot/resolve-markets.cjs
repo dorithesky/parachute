@@ -1,0 +1,131 @@
+#!/usr/bin/env node
+/**
+ * Parachute keeper — resolver.
+ *
+ * For every expired cover market: read the Pyth SOL/USD account on-chain
+ * (mainnet PriceUpdateV2, no API key), decide YES/NO against the strike the
+ * market is named after, call resolveMarket, then recycle the market's
+ * liquidity back into the builder wallet.
+ *
+ * The settlement rule is public and mechanical:
+ *     SOL/USD (Pyth) < strike  -> NO wins   (longs get their cover)
+ *     SOL/USD (Pyth) >= strike -> YES wins
+ *
+ * Env: BUILDER_KEYPAIR, RPC_URL, PRICE_RPC, DRY_RUN=1
+ */
+const fs = require("fs");
+const {
+  RPC,
+  loadWallet,
+  client,
+  readPythSol,
+  readCatalog,
+  writeCatalog,
+  sleep,
+  Connection,
+} = require("./lib/common.cjs");
+
+const DRY_RUN = process.env.DRY_RUN === "1";
+const GRACE_SECS = Number(process.env.GRACE_SECS || 20);
+
+function strikeFromName(rawName) {
+  const name = Buffer.from(rawName).toString("utf8").replace(/\u0000/g, "");
+  const m = name.match(/\$\s*([0-9]+(?:\.[0-9]+)?)/);
+  return m ? Number(m[1]) : null;
+}
+
+async function main() {
+  const conn = new Connection(RPC, "confirmed");
+  const kp = loadWallet();
+  const pm = client(conn, kp);
+  console.log(`resolver wallet ${kp.publicKey.toBase58()}`);
+
+  const pyth = await readPythSol();
+  const ageMin = ((Date.now() / 1000 - pyth.publishTime) / 60).toFixed(1);
+  console.log(`pyth SOL/USD $${pyth.price.toFixed(4)} (published ${ageMin} min ago, level ${pyth.verificationLevel})`);
+
+  const catalog = readCatalog();
+  if (catalog.length === 0) {
+    console.log("catalogue is empty — nothing to resolve");
+    return;
+  }
+
+  const now = Date.now() / 1000;
+  const results = [];
+
+  for (const entry of catalog) {
+    const pda = pm.marketPda(entry.marketId);
+    let m = await pm.fetchMarket(pda).catch(() => null);
+    if (!m) {
+      console.log(`#${entry.marketId} missing on chain, skipping`);
+      continue;
+    }
+    const endTs = m.endTs.toNumber();
+    if (endTs + GRACE_SECS > now) continue;
+
+    if (m.resolved) {
+      // Already settled: recycle liquidity if the keeper still holds LP shares.
+      const recycled = await recycle(pm, pda, entry.marketId);
+      if (recycled) results.push({ marketId: entry.marketId, action: "recycled", ...recycled });
+      continue;
+    }
+
+    const strike = strikeFromName(m.name) ?? entry.strike;
+    if (!Number.isFinite(strike)) {
+      console.log(`#${entry.marketId} has no parseable strike, skipping`);
+      continue;
+    }
+    const side = pyth.price < strike ? "no" : "yes";
+    console.log(`#${entry.marketId} ended ${new Date(endTs * 1000).toISOString()} · strike $${strike} · pyth $${pyth.price.toFixed(4)} -> ${side.toUpperCase()} wins`);
+
+    if (DRY_RUN) {
+      results.push({ marketId: entry.marketId, strike, pyth: pyth.price, side, dryRun: true });
+      continue;
+    }
+
+    try {
+      const sig = await pm.send.resolveMarket(pda, side);
+      console.log(`  resolveMarket(${side}) ${sig}`);
+      const rec = await recycle(pm, pda, entry.marketId);
+      results.push({ marketId: entry.marketId, strike, pyth: pyth.price, side, resolveSig: sig, ...rec });
+      entry.resolved = true;
+      entry.winningSide = side;
+      entry.resolveSig = sig;
+      entry.resolvedPyth = pyth.price;
+      await sleep(900);
+    } catch (e) {
+      console.log(`::error::resolve failed for #${entry.marketId}: ${(e.message || "").split("\n")[0]}`);
+    }
+  }
+
+  writeCatalog(catalog);
+  const summary = { at: new Date().toISOString(), spot: pyth.price, actions: results.length, results };
+  fs.appendFileSync("bot/last-resolve.json", JSON.stringify(summary) + "\n");
+  console.log(JSON.stringify(summary));
+}
+
+/** Withdraw the keeper's LP and claim residuals so mUSDC is available again. */
+async function recycle(pm, pda, marketId) {
+  const owner = pm.walletPubkey();
+  try {
+    const lp = await pm.fetchLpPosition(pda, owner);
+    if (lp && lp.shares && !lp.shares.isZero()) {
+      const sig = await pm.send.withdrawLiquidity(pda, lp.shares);
+      console.log(`  withdrawLiquidity ${sig}`);
+      await sleep(700);
+      const sig2 = await pm.send.claimLpResiduals(pda).catch((e) => {
+        console.log(`  claimLpResiduals skipped: ${(e.message || "").split("\n")[0]}`);
+        return null;
+      });
+      return { withdrawSig: sig, residualSig: sig2 };
+    }
+  } catch (e) {
+    console.log(`  recycle skipped for #${marketId}: ${(e.message || "").split("\n")[0]}`);
+  }
+  return null;
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
