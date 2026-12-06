@@ -141,15 +141,18 @@ export function Chart({
     ro.observe(host.current);
     return () => {
       ro.disconnect();
-      // The chart can also be torn down while its own work is still queued (a
-      // page switch); the library then throws "Object is disposed".
-      try {
-        c.remove();
-      } catch {
-        /* already gone */
-      }
       chart.current = null;
       series.current = null;
+      // Removing inside the unmount ran while the library still had a resize
+      // or paint callback queued for this frame, and it threw "Object is
+      // disposed" as an uncaught error. Let that frame finish first.
+      requestAnimationFrame(() => {
+        try {
+          c.remove();
+        } catch {
+          /* already gone */
+        }
+      });
     };
   }, []);
 
