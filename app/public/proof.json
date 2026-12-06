@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-06T01:40:55.628Z",
+  "generatedAt": "2026-12-06T04:26:56.226Z",
   "cluster": "devnet",
   "program": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
   "collateral": "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
   "headline": {
     "markets": 20,
-    "live": 20,
+    "live": 13,
     "settled": 3,
     "settledMarkets": 5,
     "claims": 8,
@@ -226,7 +226,7 @@
       "createSig": "2QBQ9H5f8aapdKsDUuhKtF7fhJ19QuUb8dPovrQmv11PpBrgpPLvB1MrhiKgbHMkggtcc2TnGs6VNAE3w9Y97Wzu",
       "createTx": "https://solscan.io/tx/2QBQ9H5f8aapdKsDUuhKtF7fhJ19QuUb8dPovrQmv11PpBrgpPLvB1MrhiKgbHMkggtcc2TnGs6VNAE3w9Y97Wzu?cluster=devnet",
       "hidden": false,
-      "resolved": false,
+      "resolved": true,
       "winningSide": null,
       "tier": null,
       "depthUsdc": null
@@ -241,7 +241,7 @@
       "createSig": "28vgKuHPgoNmu2oQCGKuGaZS3SrQqLPTbKJufH1Vd1XJeaUdUydg3fz6WkpoZzGge62djVksz5rMoy5HcPawbjyc",
       "createTx": "https://solscan.io/tx/28vgKuHPgoNmu2oQCGKuGaZS3SrQqLPTbKJufH1Vd1XJeaUdUydg3fz6WkpoZzGge62djVksz5rMoy5HcPawbjyc?cluster=devnet",
       "hidden": false,
-      "resolved": false,
+      "resolved": true,
       "winningSide": null,
       "tier": null,
       "depthUsdc": null
@@ -256,7 +256,7 @@
       "createSig": "39Eb6esbBaTACcjS69ydtFCWEWKEtdKqicagJDZ5QqFEuSdJdCSQU9LrjWghGs9Dd8CJ2Fv3UNX7BCfhFEjg6CSL",
       "createTx": "https://solscan.io/tx/39Eb6esbBaTACcjS69ydtFCWEWKEtdKqicagJDZ5QqFEuSdJdCSQU9LrjWghGs9Dd8CJ2Fv3UNX7BCfhFEjg6CSL?cluster=devnet",
       "hidden": false,
-      "resolved": false,
+      "resolved": true,
       "winningSide": null,
       "tier": null,
       "depthUsdc": null
@@ -271,7 +271,7 @@
       "createSig": "SMu41ZaQWdWEK3snsarBWwZ2q9hqPrnLTTUG9NSvqaPuTBTeuTv2AAHG2BRVyETiebEeUCi4oMCtx356mXs3wD2",
       "createTx": "https://solscan.io/tx/SMu41ZaQWdWEK3snsarBWwZ2q9hqPrnLTTUG9NSvqaPuTBTeuTv2AAHG2BRVyETiebEeUCi4oMCtx356mXs3wD2?cluster=devnet",
       "hidden": false,
-      "resolved": false,
+      "resolved": true,
       "winningSide": null,
       "tier": null,
       "depthUsdc": null
@@ -286,7 +286,7 @@
       "createSig": "45DF6k8C431jd7zFWp5FAwpgaUzaq6twhY73X7nWpm5vrUBch6yJYw6xWJkvipYgY4XtkAzQoV27qcDYhuSnpiRH",
       "createTx": "https://solscan.io/tx/45DF6k8C431jd7zFWp5FAwpgaUzaq6twhY73X7nWpm5vrUBch6yJYw6xWJkvipYgY4XtkAzQoV27qcDYhuSnpiRH?cluster=devnet",
       "hidden": false,
-      "resolved": false,
+      "resolved": true,
       "winningSide": null,
       "tier": null,
       "depthUsdc": null
@@ -301,7 +301,7 @@
       "createSig": "257T2FZsYfThEEATAVoBXMrifv5Rdp4Jf9evpXjfkQxhAqi4vakwyFvZaVzErcopZgpFFZowjehvD2YUczGufPaZ",
       "createTx": "https://solscan.io/tx/257T2FZsYfThEEATAVoBXMrifv5Rdp4Jf9evpXjfkQxhAqi4vakwyFvZaVzErcopZgpFFZowjehvD2YUczGufPaZ?cluster=devnet",
       "hidden": false,
-      "resolved": false,
+      "resolved": true,
       "winningSide": null,
       "tier": null,
       "depthUsdc": null
@@ -316,7 +316,7 @@
       "createSig": "4egszbCT1aiuU2RrUMEYhHQy543kzUUvJU52HcmUGMBUaH2SY2YtDQjAYVPfzEWLWYb8WchRMrHYQ1zX7htXFzAC",
       "createTx": "https://solscan.io/tx/4egszbCT1aiuU2RrUMEYhHQy543kzUUvJU52HcmUGMBUaH2SY2YtDQjAYVPfzEWLWYb8WchRMrHYQ1zX7htXFzAC?cluster=devnet",
       "hidden": true,
-      "resolved": false,
+      "resolved": true,
       "winningSide": null,
       "tier": null,
       "depthUsdc": null
@@ -331,7 +331,7 @@
       "createSig": "cKFsNbRyd8PCUApqy8Rc9gJUpiZLyaLhnJkH56YsVeCJiWM2CVo58ihZZc9xS7GeK7BWs91epLTs3gYC3ENa6HN",
       "createTx": "https://solscan.io/tx/cKFsNbRyd8PCUApqy8Rc9gJUpiZLyaLhnJkH56YsVeCJiWM2CVo58ihZZc9xS7GeK7BWs91epLTs3gYC3ENa6HN?cluster=devnet",
       "hidden": false,
-      "resolved": false,
+      "resolved": true,
       "winningSide": null,
       "tier": null,
       "depthUsdc": null
@@ -346,7 +346,7 @@
       "createSig": "3zH271QfQxdoBSQty5vfHSn729RuBhQAcHMqT6r3CgNuwi6dFH9WRhCqnVzNRWzc5re6zgcYFnY31Se4oDkYRS5E",
       "createTx": "https://solscan.io/tx/3zH271QfQxdoBSQty5vfHSn729RuBhQAcHMqT6r3CgNuwi6dFH9WRhCqnVzNRWzc5re6zgcYFnY31Se4oDkYRS5E?cluster=devnet",
       "hidden": true,
-      "resolved": false,
+      "resolved": true,
       "winningSide": null,
       "tier": null,
       "depthUsdc": null
@@ -361,7 +361,7 @@
       "createSig": "2QSTPAKDSjHUv7akZQYzeNWuZxBGh8mUuwCbprNUwbiGjipzeFQY42UTtymASmDwG69zvJpH74zGT48d3JV9BSCq",
       "createTx": "https://solscan.io/tx/2QSTPAKDSjHUv7akZQYzeNWuZxBGh8mUuwCbprNUwbiGjipzeFQY42UTtymASmDwG69zvJpH74zGT48d3JV9BSCq?cluster=devnet",
       "hidden": true,
-      "resolved": false,
+      "resolved": true,
       "winningSide": null,
       "tier": null,
       "depthUsdc": null
@@ -376,7 +376,7 @@
       "createSig": "3eiTDijm2iZ77Zypzi9DGKh4QQCmvvz4G8ck5VUv92taAPS1SWpoLeKi3sg768c2fZQFCLVb77oE3dPqy1EymRrF",
       "createTx": "https://solscan.io/tx/3eiTDijm2iZ77Zypzi9DGKh4QQCmvvz4G8ck5VUv92taAPS1SWpoLeKi3sg768c2fZQFCLVb77oE3dPqy1EymRrF?cluster=devnet",
       "hidden": true,
-      "resolved": false,
+      "resolved": true,
       "winningSide": null,
       "tier": null,
       "depthUsdc": null
@@ -391,7 +391,7 @@
       "createSig": "MTrqmeQ4gwDv5p8kivL91TenqBFTW9yjCjs9ZtdrSjawXGrTnKAJUhtpNHdiP3cKdpmAhxUF49e41XhKMQmMJiS",
       "createTx": "https://solscan.io/tx/MTrqmeQ4gwDv5p8kivL91TenqBFTW9yjCjs9ZtdrSjawXGrTnKAJUhtpNHdiP3cKdpmAhxUF49e41XhKMQmMJiS?cluster=devnet",
       "hidden": true,
-      "resolved": false,
+      "resolved": true,
       "winningSide": null,
       "tier": null,
       "depthUsdc": null
@@ -406,7 +406,7 @@
       "createSig": "hqeerhnfRCaSP89oeSwJme7xBmWena1fSB8iB4ZPD8H8znPL97Fc9sUNYVgUYr9qbEvRHSzFRXSa8cH8BQkqtrn",
       "createTx": "https://solscan.io/tx/hqeerhnfRCaSP89oeSwJme7xBmWena1fSB8iB4ZPD8H8znPL97Fc9sUNYVgUYr9qbEvRHSzFRXSa8cH8BQkqtrn?cluster=devnet",
       "hidden": true,
-      "resolved": false,
+      "resolved": true,
       "winningSide": null,
       "tier": null,
       "depthUsdc": null
@@ -421,7 +421,7 @@
       "createSig": "654KNRH3zPVuXDcEnP14jf9m1hQzQiji1pqMKua4iznbZhY4jgsrqYvuCAjxC9ojsVSuH6xQgdy78DvXzZrALzQe",
       "createTx": "https://solscan.io/tx/654KNRH3zPVuXDcEnP14jf9m1hQzQiji1pqMKua4iznbZhY4jgsrqYvuCAjxC9ojsVSuH6xQgdy78DvXzZrALzQe?cluster=devnet",
       "hidden": true,
-      "resolved": false,
+      "resolved": true,
       "winningSide": null,
       "tier": null,
       "depthUsdc": null
@@ -436,7 +436,7 @@
       "createSig": "2WsoKdxfGubvLeZ9TpmBFuLkt6XDo181wE1CYRiNeR2o7F8Mpeb94B95Zy4Q1HY9jadytVrDuYGo2HjVFwjyoNMY",
       "createTx": "https://solscan.io/tx/2WsoKdxfGubvLeZ9TpmBFuLkt6XDo181wE1CYRiNeR2o7F8Mpeb94B95Zy4Q1HY9jadytVrDuYGo2HjVFwjyoNMY?cluster=devnet",
       "hidden": true,
-      "resolved": false,
+      "resolved": true,
       "winningSide": null,
       "tier": null,
       "depthUsdc": null
@@ -451,7 +451,7 @@
       "createSig": "3NEBe6RDhQQWAgVC38EWUUrB1UspCYEqoxGpv5eNEQToTdvewHQVqZStwcLHAKezbxrEZuK3dR8Lw336W7drgj38",
       "createTx": "https://solscan.io/tx/3NEBe6RDhQQWAgVC38EWUUrB1UspCYEqoxGpv5eNEQToTdvewHQVqZStwcLHAKezbxrEZuK3dR8Lw336W7drgj38?cluster=devnet",
       "hidden": true,
-      "resolved": false,
+      "resolved": true,
       "winningSide": null,
       "tier": null,
       "depthUsdc": null
