@@ -138,13 +138,19 @@ test("6 · /developers: the SDK ESM runs in the page and returns a real quote", 
 
 test("7 · 390px: the terminal and the panels do not scroll sideways", async () => {
   const { page, ctx } = await open("", { width: 390, height: 844 });
+  // Bouncing between the terminal and a panel used to throw "Object is
+  // disposed" from the chart library's own resize observer, after remove().
+  const pageErrors = [];
+  page.on("pageerror", (e) => pageErrors.push(e.message));
   await page.waitForTimeout(2500);
-  for (const q of ["", "?p=why", "?p=proof", "?p=developers"]) {
+  for (const q of ["", "?p=why", "?p=proof", "?p=developers", ""]) {
     if (q) await page.goto(`${BASE}${q}`, { waitUntil: "domcontentloaded" });
+    else await page.goBack({ waitUntil: "domcontentloaded" }).catch(() => {});
     await page.waitForTimeout(1200);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     assert.ok(overflow <= 2, `${q || "terminal"} overflows by ${overflow}px at 390px`);
   }
+  assert.deepEqual(pageErrors, [], `page errors while switching pages: ${pageErrors.join(" | ")}`);
   await ctx.close();
 });
 

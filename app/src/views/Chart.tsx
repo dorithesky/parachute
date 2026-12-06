@@ -82,7 +82,12 @@ export function Chart({
   useEffect(() => {
     if (!host.current) return;
     const c = createChart(host.current, {
-      autoSize: true,
+      // Not autoSize: the library's own ResizeObserver keeps firing after the
+      // chart is removed on a page switch and throws "Object is disposed" as an
+      // uncaught error. One observer we disconnect before remove() avoids it.
+      autoSize: false,
+      width: host.current.clientWidth || 600,
+      height: host.current.clientHeight || 290,
       layout: {
         background: { color: "transparent" },
         textColor: "#8b98ab",
@@ -122,9 +127,22 @@ export function Chart({
     });
     chart.current = c;
     series.current = s;
+    const ro = new ResizeObserver(() => {
+      const el = host.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) return;
+      try {
+        c.resize(Math.floor(r.width), Math.floor(r.height), true);
+      } catch {
+        /* disposed between the frame and the callback */
+      }
+    });
+    ro.observe(host.current);
     return () => {
-      // The chart can be torn down while its own resize observer is still
-      // queued (a page switch); the library then throws "Object is disposed".
+      ro.disconnect();
+      // The chart can also be torn down while its own work is still queued (a
+      // page switch); the library then throws "Object is disposed".
       try {
         c.remove();
       } catch {
