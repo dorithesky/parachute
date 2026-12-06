@@ -28,6 +28,7 @@ export function CoverPanel({
   onPickMaturity,
   cards,
   selected,
+  whenLabel,
   liq,
   side,
   onPick,
@@ -50,6 +51,8 @@ export function CoverPanel({
   onPickMaturity: (k: string) => void;
   cards: CoverOption[];
   selected: CoverOption | null;
+  /** The active expiry, formatted exactly as its tab is (header must match tab). */
+  whenLabel?: string | null;
   liq: number;
   side: Side;
   onPick: (id: number) => void;
@@ -79,7 +82,7 @@ export function CoverPanel({
   return (
     <div className="card cover" data-tour="cover">
       <h2>
-        Your cover{selected ? <span className="muted small"> · {coverWhen(selected)}</span> : null}
+        Your cover{selected ? <span className="muted small"> · {whenLabel ?? coverWhen(selected)}</span> : null}
       </h2>
       {loading && <p className="muted">Reading cover markets from devnet…</p>}
       {!loading && marketsCount === 0 && (

@@ -8,6 +8,7 @@ import {
   MMR,
   bestCover,
   buildOption,
+  coverWhen,
   liqPrice,
   marginOf,
   ladder,
@@ -59,7 +60,7 @@ import { TractionPanel } from "./components/TractionPanel";
 import { CrashSim } from "./components/CrashSim";
 import { Underwrite } from "./components/Underwrite";
 
-type TxState = { status: "idle" | "pending" | "done" | "error"; sig?: string; msg?: string };
+type TxState = { status: "idle" | "pending" | "done" | "error"; sig?: string; msg?: string; kind?: "claim" | "sell" };
 
 export default function App() {
   const link = useMemo(
@@ -121,7 +122,22 @@ export default function App() {
     }
   }, []);
 
+  // Each page names itself in the tab: three evidence pages that all read
+  // "Parachute" are three pages a judge cannot tell apart in a tab strip.
+  useEffect(() => {
+    const base = "Parachute — liquidation protection for Solana perps";
+    document.title =
+      panel === "why"
+        ? "Why pm-AMM cover — Parachute"
+        : panel === "proof"
+          ? "Proof: every number is a transaction — Parachute"
+          : panel === "developers"
+            ? "Developers: three lines to a cover — Parachute"
+            : base;
+  }, [panel]);
+
   // --- price ---------------------------------------------------------------
+
   const loadSpot = useCallback(async () => {
     try {
       const s = await getSpot();
@@ -261,24 +277,28 @@ export default function App() {
     if (g && g.key !== maturityKey) setMaturityKey(g.key);
   }, [pickedId, groups, maturityKey]);
 
+  const pickedOption = useMemo(
+    () => (pickedId !== null ? options.find((o) => o.marketId === pickedId) ?? null : null),
+    [pickedId, options],
+  );
+
+  // The card list always contains the option the panel will buy: the selected
+  // market used to fall out of the shape-based pick, so the cards showed $0
+  // strikes while the button bought a $51 market that was nowhere on screen.
   const cards = useMemo(() => {
     if (!activeGroup) return [];
     const target = Math.min(margin, MAX_PAYOUT_USD);
     const useful = activeGroup.options.filter((o) => o.payout >= Math.max(1, target * 0.2));
-    return ladderCards(useful.length > 0 ? useful : activeGroup.options, position.side);
-  }, [activeGroup, position.side, margin]);
+    const keep = pickedOption ?? (best && activeGroup.options.includes(best) ? best : null);
+    return ladderCards(useful.length > 0 ? useful : activeGroup.options, position.side, keep);
+  }, [activeGroup, position.side, margin, pickedOption, best]);
 
   const selected: CoverOption | null = useMemo(() => {
-    if (pickedId !== null) {
-      const hit = options.find((o) => o.marketId === pickedId && (!activeGroup || activeGroup.options.includes(o)));
-      if (hit) return hit;
-      const anywhere = options.find((o) => o.marketId === pickedId);
-      if (anywhere) return anywhere;
-    }
+    if (pickedOption) return pickedOption;
     const inGroup = best && activeGroup ? activeGroup.options.some((o) => o.marketId === best.marketId) : false;
     if (best && inGroup) return best;
     return cards[0] ?? best;
-  }, [pickedId, options, cards, best, activeGroup]);
+  }, [pickedOption, cards, best, activeGroup]);
 
   // The strikes the current expiry tab sells — the payoff chart's drag targets.
   const tabStrikes = useMemo(
@@ -400,20 +420,20 @@ export default function App() {
 
   async function claimOne(h: Holding) {
     if (!client) return;
-    setClaim({ status: "pending" });
+    setClaim({ status: "pending", kind: "claim" });
     try {
       const sig = await client.send.claimWinnings(h.market.pda);
-      setClaim({ status: "done", sig });
+      setClaim({ status: "done", sig, kind: "claim" });
       await refresh();
       await refreshHoldings();
     } catch (e: any) {
-      setClaim({ status: "error", msg: e?.message?.split("\n")[0] ?? "claim failed" });
+      setClaim({ status: "error", msg: e?.message?.split("\n")[0] ?? "claim failed", kind: "claim" });
     }
   }
 
   async function sellOne(h: Holding) {
     if (!client) return;
-    setClaim({ status: "pending" });
+    setClaim({ status: "pending", kind: "sell" });
     try {
       const dir = h.side === "no" ? "noToUsdc" : "yesToUsdc";
       const q = quoteSwap(h.market.account, dir, Math.floor(h.tokens * 1_000_000));
@@ -423,12 +443,12 @@ export default function App() {
         Math.floor(h.tokens * 1_000_000),
         minOutput(q),
       );
-      setClaim({ status: "done", sig });
+      setClaim({ status: "done", sig, kind: "sell" });
       await refresh();
       await loadMarkets();
       await refreshHoldings();
     } catch (e: any) {
-      setClaim({ status: "error", msg: e?.message?.split("\n")[0] ?? "sell failed" });
+      setClaim({ status: "error", msg: e?.message?.split("\n")[0] ?? "sell failed", kind: "sell" });
     }
   }
 
@@ -558,7 +578,7 @@ export default function App() {
       ) : (
       <main>
         <Hero
-          best={best}
+          best={pickedOption ?? best}
           margin={margin}
           liq={liq}
           marketsCount={markets.length}
@@ -629,6 +649,7 @@ export default function App() {
               }}
               cards={cards}
               selected={selected}
+              whenLabel={activeGroup ? coverWhen(activeGroup) : null}
               liq={liq}
               side={position.side}
               onPick={(id) => setPickedId(id)}

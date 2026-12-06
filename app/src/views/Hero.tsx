@@ -6,6 +6,11 @@
  * partial cover (depth-capped, or a strike with a gap), and saying "cap a $57
  * loss" over a cover that pays 4% of it would be the one lie this product
  * cannot afford. When the cover is not full the hero says what it is instead.
+ *
+ * A strike half a percent inside the liquidation price is still sold as full
+ * protection — it pays the whole margin — but the sentence names the gap so the
+ * claim stays exact. That is the difference between the old first screen ("8% of
+ * the margin") and this one ("pays $58.91 for $6.90, 0.5% inside your liq").
  */
 import type { ReactNode } from "react";
 import { MAX_PAYOUT_USD, fmtUsd, fmtPrice, maturityLabel, type CoverOption } from "../lib/cover";
@@ -31,8 +36,15 @@ export function Hero({
   coverBusy?: boolean;
 }) {
   const cov = best ? coverageOf(best.payout, margin) : null;
-  const full = Boolean(best && best.coversLiquidation && !best.capped && cov && cov.coverage >= 0.995);
+  const sharesMargin = Boolean(best && cov && !best.capped && cov.coverage >= 0.95);
+  // "Cap a …" is only true when the strike is at or beyond the liquidation
+  // price. A 0.5% gap still pays the whole margin, but the sentence says so.
+  const exact = Boolean(best && best.coversLiquidation && !best.capped && cov && cov.coverage >= 0.995);
   const premiumShown = best ? Math.max(0.01, best.premium) : 0;
+  const gapAbs = best ? Math.abs(best.gapPct) : 0;
+  const payoffLine = best
+    ? `pays ${fmtUsd(best.payout, 2)} if SOL ${best.side === "no" ? "ends below" : "ends above"} ${fmtPrice(best.strike)}`
+    : "";
 
   return (
     <section className="hero" data-tour="hero">
@@ -52,9 +64,9 @@ export function Hero({
 
       {best && cov ? (
         <>
-          <div className={`hero-big ${full ? "" : "capped"}`}>
+          <div className={`hero-big ${sharesMargin ? "" : "capped"}`}>
             <div className="hb-main">
-              {full ? (
+              {exact ? (
                 <>
                   <span className="hb-label">Cap a {fmtUsd(margin, 2)} loss for</span>
                   <b className="hb-num">{fmtUsd(premiumShown, 2)}</b>
@@ -67,11 +79,16 @@ export function Hero({
               )}
             </div>
             <div className="hb-meta">
-              {full ? (
+              {exact ? (
                 <>
                   {(best.efficiency * 100).toFixed(1)}¢ per $1 of cover · {maturityLabel(best.days)}{" "}
-                  cover · pays {fmtUsd(best.payout, 2)} if SOL{" "}
-                  {best.side === "no" ? "ends below" : "ends above"} {fmtPrice(best.strike)}
+                  cover · {payoffLine}
+                </>
+              ) : sharesMargin ? (
+                <>
+                  for {fmtUsd(premiumShown, 2)} · {maturityLabel(best.days)} cover ·{" "}
+                  {Math.round(cov.coverage * 100)}% of the {fmtUsd(margin, 2)} margin
+                  {gapAbs >= 0.05 ? `, ${gapAbs.toFixed(1)}% inside your ${fmtPrice(liq)} liquidation` : ""}
                 </>
               ) : (
                 <>
@@ -80,7 +97,13 @@ export function Hero({
                 </>
               )}
             </div>
-            {!full && (
+            {!exact && sharesMargin && (
+              <p className="hb-sub">
+                {payoffLine} — the {gapAbs.toFixed(1)}% between that strike and your{" "}
+                {fmtPrice(liq)} liquidation is the only band it does not pay in.
+              </p>
+            )}
+            {!sharesMargin && (
               <p className="hb-sub">
                 That is <b>{Math.round(cov.coverage * 100)}%</b> of the{" "}
                 {fmtUsd(margin, 2)} at risk — {fmtUsd(Math.max(0, margin - cov.payable), 2)} would

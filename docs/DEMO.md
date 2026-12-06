@@ -1,6 +1,6 @@
 # Demo
 
-**2:03 narrated video (v3):** https://dorithesky.github.io/parachute/demo.mp4 (also `app/public/demo.mp4` in the repo)
+**1:51 narrated video (v4):** https://dorithesky.github.io/parachute/demo.mp4 (also `app/public/demo.mp4` in the repo)
 
 # 60-second demo (for judges)
 

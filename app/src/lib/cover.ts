@@ -313,8 +313,16 @@ export function ladder(options: CoverOption[]): {
  * The three cards for one maturity: tight (at the liquidation price), standard
  * (a few % inside it, cheaper but a gap), wide (far inside, cheapest), and the
  * over-protected strike when a market sits on the far side.
+ *
+ * `keep` is the option the panel currently has selected. It is always on the
+ * card list: a market that is bought but never shown was the one place where
+ * the card, the button and the stepper disagreed (a $0 card next to a $51 buy).
  */
-export function ladderCards(options: CoverOption[], side: Side): CoverOption[] {
+export function ladderCards(
+  options: CoverOption[],
+  side: Side,
+  keep?: CoverOption | null,
+): CoverOption[] {
   const sorted = [...options].sort((a, b) =>
     side === "long" ? b.strike - a.strike : a.strike - b.strike,
   );
@@ -329,21 +337,58 @@ export function ladderCards(options: CoverOption[], side: Side): CoverOption[] {
     if (out.length >= 2) break;
     if (!out.includes(o)) out.push(o);
   }
-  return out;
+  if (keep && !out.includes(keep)) out.push(keep);
+  // Keep the tight → wide reading order whatever order they were added in.
+  const order = new Map(sorted.map((o, i) => [o.marketId, i]));
+  return out.sort((a, b) => (order.get(a.marketId) ?? 0) - (order.get(b.marketId) ?? 0));
 }
 
-/** Cheapest full-protection option: the default the hero points at. */
-export function bestCover(options: CoverOption[], targetPayout = 0): CoverOption | null {
-  const full = options.filter(
-    (o) => o.coversLiquidation && !o.capped && o.payout >= Math.max(1, targetPayout * 0.9),
+/**
+ * How close to the liquidation price a strike may sit and still be sold as
+ * full protection. A market whose strike is 0.5% inside the liquidation price
+ * still pays the whole margin whenever the position is actually liquidated; the
+ * hero names that gap instead of hiding it.
+ */
+export const NEAR_FULL_GAP_PCT = 1;
+/** Payout at or above this share of the margin counts as full protection. */
+export const FULL_COVERAGE_RATIO = 0.95;
+
+/** True when this cover pays (nearly) the whole margin: the hero's default. */
+export function coversMargin(o: CoverOption, targetPayout: number): boolean {
+  const target = Math.max(1, targetPayout);
+  return (
+    !o.capped &&
+    o.payout >= target * FULL_COVERAGE_RATIO &&
+    (o.coversLiquidation || Math.abs(o.gapPct) <= NEAR_FULL_GAP_PCT)
   );
-  const tight = full.filter((o) => o.shape === "tight");
-  const pick = (tight.length > 0 ? tight : full).sort(
-    (a, b) => a.efficiency - b.efficiency || a.days - b.days,
+}
+
+/**
+ * Cheapest full-protection option: the default the hero points at.
+ *
+ * "Full" now includes a strike that sits within 1% of the liquidation price — a
+ * 0.5% gap used to exclude the only 100%-payout cover on the screen and hand the
+ * hero a depth-capped 8% cover instead. The hero says what the gap is.
+ */
+export function bestCover(options: CoverOption[], targetPayout = 0): CoverOption | null {
+  const target = Math.max(1, targetPayout);
+  // Everything that pays (nearly) the whole margin is a full cover.
+  const pays = options.filter((o) => !o.capped && o.payout >= target * FULL_COVERAGE_RATIO);
+  // Of those, the one closest to the liquidation price is the most protection:
+  // a strike 3% inside it leaves 30% of a 10x margin in the uncovered band, and
+  // it used to win simply because it was the cheapest per dollar.
+  const pick = pays.sort(
+    (a, b) =>
+      Number(!a.coversLiquidation) - Number(!b.coversLiquidation) ||
+      Math.abs(a.gapPct) - Math.abs(b.gapPct) ||
+      a.efficiency - b.efficiency ||
+      a.days - b.days,
   );
   if (pick[0]) return pick[0];
-  const partial = options.filter((o) => o.coversLiquidation && o.payout > 0);
-  return partial.sort((a, b) => a.efficiency - b.efficiency)[0] ?? null;
+  // A partial cover is only ever the fallback (nothing pays the margin): show
+  // the one that pays the most of it, and the cheapest of those.
+  const partial = options.filter((o) => o.payout > 0);
+  return partial.sort((a, b) => b.payout - a.payout || a.efficiency - b.efficiency)[0] ?? null;
 }
 
 /** PnL at expiry across a price range: unprotected vs protected. */

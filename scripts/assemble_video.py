@@ -20,9 +20,13 @@ import sys
 FFMPEG = os.environ.get("FFMPEG", "ffmpeg")
 W, H = 1920, 1080
 FPS = 60
-LEAD = 0.35   # silence before each line
-TAIL = 0.65   # silence after each line
-TITLE_SECONDS = 4.6
+LEAD = 0.12   # silence before each line
+TAIL = 0.30   # silence after each line
+TITLE_SECONDS = 4.2
+# Playwright's recordVideo writes a white frame before the page paints. Every
+# scene used to open on it, which read as a strobe at eight cuts; drop the
+# first two captured frames (~80 ms at 25 fps) from every scene.
+SKIP = 0.08
 
 
 def run(args, quiet=True):
@@ -102,7 +106,7 @@ def main():
             ])
         else:
             run([
-                FFMPEG, "-y", "-i", os.path.join(src, f"{key}.webm"),
+                FFMPEG, "-y", "-ss", f"{SKIP}", "-i", os.path.join(src, f"{key}.webm"),
                 "-t", f"{dur}",
                 "-vf", f"scale={W}:{H}:flags=lanczos,fps={FPS},tpad=stop_mode=clone:stop_duration=12,format=yuv420p",
                 "-an", "-c:v", "libx264", "-preset", "medium", "-crf", "20", vpath,
@@ -111,9 +115,15 @@ def main():
         if key == "09-title":
             voice_file = os.path.join(src, "voice", "09-title.mp3")
         delay = int(LEAD * 1000)
+        # The narration files carry ~0.3 s of silence at each end; trimming it is
+        # most of the 16 s of dead air between scenes in the last cut.
         run([
             FFMPEG, "-y", "-i", voice_file,
-            "-af", f"aresample=48000,adelay={delay}|{delay},apad=whole_dur={dur},atrim=0:{dur}",
+            "-af",
+            "aresample=48000,"
+            "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.02,"
+            "areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.02,areverse,"
+            f"adelay={delay}|{delay},apad=whole_dur={dur},atrim=0:{dur}",
             "-ac", "2", "-ar", "48000", apath,
         ])
         video_parts.append(vpath)
@@ -140,14 +150,16 @@ def main():
         "[V4+ Styles]",
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
         "Style: Cap,Liberation Sans,44,&H00FFFFFF,&H000000FF,&H00101010,&H00000000,0,0,0,0,100,100,0,0,3,14,0,2,90,90,54,1",
-        "Style: Fine,Liberation Sans,22,&H008B97AB,&H000000FF,&H00101010,&H00000000,0,0,0,0,100,100,0,0,3,8,0,2,90,90,26,1",
+        "Style: Fine,Liberation Sans,22,&H008B97AB,&H000000FF,&H00101010,&H00000000,0,0,0,0,100,100,0,0,3,8,0,2,90,90,54,1",
         "",
         "[Events]",
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]
     for sc in scene_times:
         # One caption per sentence, each timed by its own length, so no caption
-        # is cut in the middle of a clause.
+        # is cut in the middle of a clause. The end card already says its line.
+        if sc["key"] == "09-title":
+            continue
         chunks = []
         for sentence in sentences(sc["text"]):
             chunks.extend(wrap(sentence))
@@ -162,7 +174,7 @@ def main():
     end = total
     ass.append(
         f"Dialogue: 1,{ass_time(end - 1.4)},{ass_time(end)},Fine,,0,0,0,,"
-        "captured at ~25 fps · delivered at 30 fps · devnet play money"
+        "devnet play money · every market, cover and payout above is a transaction"
     )
     ass_path = os.path.join(work, "captions.ass")
     with open(ass_path, "w") as f:
@@ -183,7 +195,11 @@ def main():
             run([
                 FFMPEG, "-y", "-threads", "2", "-i", src_mp4,
                 "-vf",
-                f"setpts=PTS+{start:.3f}/TB,ass={ass_path},setpts=PTS-STARTPTS,fps=30",
+                # `fps=30` drops the last partial frame of every scene, which adds
+                # up to ~0.7 s of drift over ten scenes and pushed the end-card
+                # line past the final frame. Trim each scene to its exact length.
+                f"setpts=PTS+{start:.3f}/TB,ass={ass_path},setpts=PTS-STARTPTS,fps=30,"
+                f"tpad=stop_mode=clone:stop_duration=2,trim=duration={dur:.3f}",
                 "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
                 "-pix_fmt", "yuv420p", "-threads", "2", out_mp4,
             ])

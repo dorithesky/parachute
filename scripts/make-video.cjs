@@ -177,8 +177,15 @@ async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
   const report = [];
+  // SCENES="00-hero,04-buy" records a subset (a full pass takes minutes; a
+  // re-cut of one scene should not re-record the other eight).
+  const only = (process.env.SCENES || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const record = only.length > 0 ? scenes.filter((s) => only.some((o) => s.id.startsWith(o))) : scenes;
 
-  for (const scene of scenes) {
+  for (const scene of record) {
     const ctx = await browser.newContext({
       viewport: { width: W, height: H },
       recordVideo: { dir: path.join(OUT, "raw"), size: { width: W, height: H } },
@@ -207,6 +214,11 @@ async function main() {
   }
 
   // Title card: a static frame the assembly holds for the last five seconds.
+  if (only.length > 0 && !only.some((o) => "09-title".startsWith(o))) {
+    await browser.close();
+    fs.writeFileSync(path.join(OUT, "record.json"), JSON.stringify({ at: new Date().toISOString(), base: BASE, scenes: report }, null, 2) + "\n");
+    return;
+  }
   const ctx = await browser.newContext({ viewport: { width: W, height: H } });
   const page = await ctx.newPage();
   await page.setContent(`<!doctype html><html><head><style>

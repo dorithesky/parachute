@@ -11,7 +11,7 @@
  * numbers are and why.
  */
 import { useEffect, useMemo, useState } from "react";
-import { REPO_URL, SOLSCAN } from "../lib/constants";
+import { REPO_URL, SOLSCAN, SOLSCAN_ACCOUNT } from "../lib/constants";
 
 interface ProofMarket {
   marketId: number;
@@ -352,7 +352,7 @@ export function Proof() {
 
       <p className="fine center">
         Every transaction link goes to Solscan on <b>devnet</b>. The program is{" "}
-        <a href={SOLSCAN(file?.program ?? "")} target="_blank" rel="noreferrer">
+        <a href={SOLSCAN_ACCOUNT(file?.program ?? "")} target="_blank" rel="noreferrer">
           {file?.program?.slice(0, 8) ?? "GV1FMGHR"}…
         </a>{" "}
         — the same pm-AMM program on mainnet-beta, but this deployment holds play money only.

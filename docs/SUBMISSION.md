@@ -8,7 +8,7 @@
 | Tagline (one line) | Your perp doesn't have to get wiped out. Parachute reads any live position — yours or a public trader's — and covers it at the liquidation price, on a rule that pays when the price actually touches it. |
 | GitHub | https://github.com/dorithesky/parachute |
 | Live demo | https://dorithesky.github.io/parachute/?v=judge (devnet, no wallet needed) |
-| Video | https://dorithesky.github.io/parachute/demo.mp4 (2:03, narrated, captions) |
+| Video | https://dorithesky.github.io/parachute/demo.mp4 (1:51, narrated, captions) |
 | Sponsor track | Best use of the pm-AMM (PREDICT Spark) |
 | Categories | Perpetuals, Prediction Markets, Trading, Consumer |
 
@@ -25,4 +25,4 @@
 **Quality.** 42 unit tests (cover math, position parser, SDK), 13 end-to-end browser tests against the deployed build (terminal, deep links, replay, Why, Proof, Developers, 390px, the six-stage stepper, 20× hero honesty, the draggable liquidation line, unique expiry labels, the payoff strike drag, the judge tour), Lighthouse 96 performance / 100 accessibility / CLS 0.007, and 230 KB gzip for the first route.
 **Honest limits** (docs/limits.md): 1-minute candle granularity; one venue (Coinbase spot, not the perp venue's own feed); the keeper signs the verdict (it can lie, it cannot decide arbitrarily); a touch is ~2× the price of a close; the devnet SOL budget allows one touch market live at a time; positions are read from Jupiter Perps only; market depth caps a single buy and a payout is capped at $250. Devnet only, no real funds anywhere.
 
-**Links:** 2-minute judge route https://dorithesky.github.io/parachute/?v=judge · video https://dorithesky.github.io/parachute/demo.mp4 (2:03, narrated) · code https://github.com/dorithesky/parachute · settlement rules docs/rules.md · SDK packages/
+**Links:** 2-minute judge route https://dorithesky.github.io/parachute/?v=judge · video https://dorithesky.github.io/parachute/demo.mp4 (1:51, narrated) · code https://github.com/dorithesky/parachute · settlement rules docs/rules.md · SDK packages/

@@ -188,7 +188,9 @@ export function Chart({
           color: o.color,
           lineWidth: 1,
           lineStyle: o.lineStyle,
-          axisLabelVisible: true,
+          // The entry line sits a few cents from spot, so its axis chip covered
+          // the price scale; the legend below already names it.
+          axisLabelVisible: o.title !== "entry",
           title: o.title,
         }),
       );
@@ -318,13 +320,17 @@ export function Chart({
       <div className="chart-head">
         <h2>SOL price and cover levels</h2>
         <div className="chart-badges">
-          <span className={`feed ${feed}`} title={feedNote || "Coinbase ticker WebSocket"}>
+          <span
+            className={`feed ${feed}`}
+            title={[feedNote || "Coinbase ticker WebSocket", loadMs !== null ? `${loadMs} ms to first candle` : null]
+              .filter(Boolean)
+              .join(" · ")}
+          >
             {feedText}
           </span>
           {lastTick && (
             <span className="muted small">{fmtPrice(lastTick.price)}</span>
           )}
-          {loadMs !== null && <span className="muted small">{loadMs} ms</span>}
         </div>
       </div>
       {/* No inline skeleton: the host is always exactly chart-height, so

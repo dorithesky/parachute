@@ -144,6 +144,36 @@ describe("the ladder", () => {
     near(best.efficiency, 0.08, 2);
   });
 
+  it("prefers a 100% cover with a 0.5% gap over a depth-capped 8% one", () => {
+    const liq = liqPrice(long10);
+    // A thin market can only sell a few dollars of cover (the 8% hero).
+    const thin = buildOption(long10, market(60, 0.5, 0.05, { x: 100, y: 100 }), quoteAt(0.5), afterFlat(0.5))!;
+    assert.equal(thin.capped, true);
+    assert.ok(thin.payout < marginOf(long10) * 0.5);
+    // The 24h strike sits 0.4% inside the liquidation price and pays the margin.
+    const nearFull = buildOption(long10, market(liq * 0.996, 0.93, 1), quoteAt(0.07), afterFlat(0.93))!;
+    assert.equal(nearFull.coversLiquidation, false);
+    assert.ok(Math.abs(nearFull.gapPct) < 1);
+    const best = bestCover([thin, nearFull], marginOf(long10))!;
+    assert.equal(best.marketId, nearFull.marketId, "the full-payout cover must win the default");
+    near(best.payout, marginOf(long10), 0);
+  });
+
+  it("never drops the selected market from the cards", () => {
+    // Seven over-protected strikes (all shape "over") are what the HiDS card
+    // had: shape dedupe kept the two farthest, and the selected strike was not
+    // among them, so the panel showed $0 cards and bought an invisible market.
+    const over = [62.5, 61, 60.5, 60, 59.5, 59].map(
+      (s, i) => buildOption(long10, market(s, 0.2 + i * 0.01, 0.05), quoteAt(0.8), afterFlat(0.2))!,
+    );
+    const chosen = buildOption(long10, market(55, 0.5, 0.05), quoteAt(0.5), afterFlat(0.5))!;
+    const cards = ladderCards([...over, chosen], "long", chosen);
+    assert.ok(
+      cards.some((c) => c.marketId === chosen.marketId),
+      `selected ${chosen.marketId} missing from [${cards.map((c) => c.marketId)}]`,
+    );
+  });
+
   it("payoff stops at -premium once the cover wins", () => {
     const o = opts[0];
     const series = payoffSeries(long10, o, 40, 70, 30);

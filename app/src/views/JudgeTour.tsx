@@ -64,7 +64,7 @@ export function JudgeTour({
       </div>
       <div className="tour-actions">
         <button className="mini ghost" onClick={onDone}>
-          {last ? "Done" : "Exit"}
+          {last ? "Close" : "Exit"}
         </button>
         <button className="mini" onClick={() => (last ? onDone() : setI(i + 1))}>
           {last ? "Done" : "Next →"}

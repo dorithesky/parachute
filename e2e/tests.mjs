@@ -253,7 +253,15 @@ test("12 · payoff: price ticks, a scrub readout, and a strike you can drag", as
   await page.locator('[data-tour="payoff"]').scrollIntoViewIfNeeded();
   await page.waitForTimeout(500);
   const ticks = await page.locator('[data-tour="payoff"] .payoff-axis').allTextContents();
-  assert.ok(ticks.filter((t) => /^\$\d/.test(t)).length >= 6, "x and y price ticks are drawn");
+  // The y axis labels dollars ("$0", "-$25") and the x axis labels prices
+  // ("$55.00"). How many ticks `niceTicks` draws follows the live price band, so
+  // assert both axes are labelled instead of a fixed total (it was 6 and the
+  // count moves with SOL).
+  const dollarTicks = ticks.filter((t) => /^-?\$[\d,]+$/.test(t));
+  const priceTicks = ticks.filter((t) => /^\$\d+\.\d{2}$/.test(t));
+  assert.ok(dollarTicks.length >= 3, `y axis dollar ticks: ${dollarTicks.join(" ")}`);
+  assert.ok(priceTicks.length >= 2, `x axis price ticks: ${priceTicks.join(" ")}`);
+  assert.ok(ticks.length >= 5, `axis labels drawn: ${ticks.join(" ")}`);
   const svg = await page.locator('[data-tour="payoff"] svg').boundingBox();
   await page.mouse.move(svg.x + svg.width * 0.3, svg.y + svg.height * 0.4);
   await page.waitForTimeout(300);

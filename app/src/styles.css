@@ -569,6 +569,25 @@ label {
   flex-direction: column;
   gap: 3px;
 }
+/* Selling is a transaction, so it asks once, in place, with the quote. */
+.hold-confirm {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid rgba(245, 199, 122, 0.35);
+  border-radius: 10px;
+  background: rgba(245, 199, 122, 0.06);
+  font-size: 13px;
+  line-height: 1.5;
+  color: #d9e3f0;
+}
+.hold-confirm-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.hold {
+  flex-wrap: wrap;
+}
 
 /* ---------- evidence ---------- */
 .evidence ol {
@@ -2545,11 +2564,23 @@ details.fold .fold-body > .card {
     display: none;
   }
   .tour-body p {
-    -webkit-line-clamp: 1;
+    -webkit-line-clamp: 2;
     font-size: 12.5px;
   }
   .tour-actions button {
     min-height: 40px;
+  }
+}
+
+/* On a phone the payoff readout sits under the chart instead of on top of it:
+   a 172px panel over a 330px plot hid the strike line it was describing. */
+@media (max-width: 560px) {
+  .payoff-chip {
+    position: static;
+    margin: 8px 0 0;
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
   }
 }
 
@@ -2587,7 +2618,14 @@ details.fold .fold-body > .card {
     font-size: 34px;
   }
   .hb-meta {
-    display: none;
+    display: block;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .hero-big {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
   }
   .cta-primary {
     width: 100%;
