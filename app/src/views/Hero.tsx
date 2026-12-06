@@ -1,9 +1,15 @@
 /**
- * The first screen: one number a judge can write down.
+ * The first screen: one number a judge can write down, and the button that
+ * starts the trade.
+ *
+ * The headline is gated on what the cover actually does. `best` may be a
+ * partial cover (depth-capped, or a strike with a gap), and saying "cap a $57
+ * loss" over a cover that pays 4% of it would be the one lie this product
+ * cannot afford. When the cover is not full the hero says what it is instead.
  */
 import type { ReactNode } from "react";
 import { MAX_PAYOUT_USD, fmtUsd, fmtPrice, maturityLabel, type CoverOption } from "../lib/cover";
-import { CoverageBadge } from "./Coverage";
+import { coverageOf } from "./Coverage";
 
 export function Hero({
   best,
@@ -12,6 +18,8 @@ export function Hero({
   marketsCount,
   loading,
   banner,
+  onCover,
+  coverBusy,
 }: {
   best: CoverOption | null;
   margin: number;
@@ -19,7 +27,13 @@ export function Hero({
   marketsCount: number;
   loading?: boolean;
   banner?: ReactNode | null;
+  onCover: () => void;
+  coverBusy?: boolean;
 }) {
+  const cov = best ? coverageOf(best.payout, margin) : null;
+  const full = Boolean(best && best.coversLiquidation && !best.capped && cov && cov.coverage >= 0.995);
+  const premiumShown = best ? Math.max(0.01, best.premium) : 0;
+
   return (
     <section className="hero" data-tour="hero">
       <p className="kicker">Liquidation is an accident. Insurance shouldn't be.</p>
@@ -36,20 +50,55 @@ export function Hero({
 
       {banner && <div className="banner">{banner}</div>}
 
-      {best ? (
+      {best && cov ? (
         <>
-          <div className="hero-big">
+          <div className={`hero-big ${full ? "" : "capped"}`}>
             <div className="hb-main">
-              <span className="hb-label">Cap a {fmtUsd(margin)} loss for</span>
-              <b className="hb-num">{fmtUsd(best.premium, 2)}</b>
+              {full ? (
+                <>
+                  <span className="hb-label">Cap a {fmtUsd(margin, 2)} loss for</span>
+                  <b className="hb-num">{fmtUsd(premiumShown, 2)}</b>
+                </>
+              ) : (
+                <>
+                  <span className="hb-label">This cover pays</span>
+                  <b className="hb-num">{fmtUsd(best.payout, 2)}</b>
+                </>
+              )}
             </div>
             <div className="hb-meta">
-              {(best.efficiency * 100).toFixed(1)}¢ per $1 of cover · {maturityLabel(best.days)}{" "}
-              cover · pays {fmtUsd(best.payout)} if SOL{" "}
-              {best.side === "no" ? "ends below" : "ends above"} {fmtPrice(best.strike)}
+              {full ? (
+                <>
+                  {(best.efficiency * 100).toFixed(1)}¢ per $1 of cover · {maturityLabel(best.days)}{" "}
+                  cover · pays {fmtUsd(best.payout, 2)} if SOL{" "}
+                  {best.side === "no" ? "ends below" : "ends above"} {fmtPrice(best.strike)}
+                </>
+              ) : (
+                <>
+                  for {fmtUsd(premiumShown, 2)} · {maturityLabel(best.days)} cover ·{" "}
+                  {Math.round(cov.coverage * 100)}% of the {fmtUsd(margin, 2)} margin
+                </>
+              )}
             </div>
+            {!full && (
+              <p className="hb-sub">
+                That is <b>{Math.round(cov.coverage * 100)}%</b> of the{" "}
+                {fmtUsd(margin, 2)} at risk — {fmtUsd(Math.max(0, margin - cov.payable), 2)} would
+                still be uncovered{best.capped ? ", because this market can only sell that much in one buy" : `, because ${
+                  fmtPrice(best.strike)
+                } sits ${Math.abs(best.gapPct).toFixed(1)}% from your ${fmtPrice(liq)} liquidation`}.
+              </p>
+            )}
           </div>
-          <CoverageBadge payout={best.payout} margin={margin} depthLimit={best.depthLimit} />
+          <div className="hero-cta">
+            <button className="cta-primary" onClick={onCover} disabled={coverBusy}>
+              Cover this position <span aria-hidden>→</span>
+            </button>
+            <a className="cta-secondary" href="?v=judge">
+              <span className="long-label">2-minute tour</span>
+              <span className="short-label">Tour</span>
+            </a>
+          </div>
         </>
       ) : loading ? (
         <p className="muted small">Reading cover markets from devnet…</p>

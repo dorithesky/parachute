@@ -3,6 +3,7 @@
  */
 import { fmtCountdown, fmtPrice } from "../lib/cover";
 import type { LiveMarket } from "../lib/markets";
+import { cleanMarketName } from "../lib/cover";
 import { BUILDER, REPO_URL } from "../lib/constants";
 
 export function MarketsTable({
@@ -40,7 +41,7 @@ export function MarketsTable({
         {markets.map((m) => (
           <div className={`tr ${selectedId === m.marketId ? "sel" : ""}`} key={m.marketId}>
             <span className="name">
-              {m.name.replace(/\u0000/g, "")}
+              {cleanMarketName(m.name)}
               {m.marketId === selectedId ? "" : ""}
             </span>
             <span className="mono">{fmtPrice(m.strike)}</span>

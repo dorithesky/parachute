@@ -103,6 +103,11 @@ test("5 · /proof: markets carry create signatures and settlements carry resolve
   await page.waitForTimeout(500);
   const body = await page.locator("body").innerText();
   assert.match(body, /resolve ↗/, "each settlement must link its resolve transaction");
+  // The KPI above the table must equal the rows in it (it used to say 5 vs 3).
+  const rows = await page.locator(".proof-table .tr").count();
+  const kpi = await page.locator(".kpi", { hasText: "settled" }).innerText();
+  const shown = Number((kpi.match(/settled\s*(\d+)/i) ?? [])[1]);
+  assert.equal(shown, rows - 1, `settled KPI (${shown}) must equal the ledger rows (${rows}-1)`);
   await page.getByRole("tab", { name: /covers/ }).click();
   await page.waitForTimeout(400);
   assert.match(await page.locator("body").innerText(), /buy tx|→/, "covers must show what was paid");
@@ -141,4 +146,157 @@ test("7 · 390px: the terminal and the panels do not scroll sideways", async () 
     assert.ok(overflow <= 2, `${q || "terminal"} overflows by ${overflow}px at 390px`);
   }
   await ctx.close();
+});
+
+test("8 · Apple pass: the stepper is readable, the fonts are one family, the chart shows liq", async () => {
+  const { page, ctx, errors } = await open();
+  await page.waitForSelector(".opt", { timeout: 45000 }).catch(() => {});
+  await page.waitForTimeout(3500);
+
+  // Every element uses the page font: Arial was 82 elements before `font: inherit`.
+  const families = await page.evaluate(() =>
+    [...document.querySelectorAll("body *")]
+      .map((e) => getComputedStyle(e).fontFamily)
+      .filter((f) => /arial/i.test(f)),
+  );
+  assert.equal(families.length, 0, `Arial elements left: ${families.length}`);
+
+  // Type ramp: nothing renders below 12.5px.
+  const tiny = await page.evaluate(() =>
+    [...document.querySelectorAll("body *")]
+      .filter((e) => e.textContent.trim() && parseFloat(getComputedStyle(e).fontSize) < 12.5).length,
+  );
+  assert.equal(tiny, 0, `${tiny} elements render below 12.5px`);
+
+  // The stepper's stages are rows, not a 16px column.
+  await page.locator(".buy").click();
+  await page.waitForSelector(".tx-step", { timeout: 20000 });
+  await page.waitForTimeout(2500);
+  const step = await page.evaluate(() => {
+    const li = document.querySelector(".tx-step");
+    const body = document.querySelector(".tx-body");
+    return { n: document.querySelectorAll(".tx-step").length, w: body ? body.getBoundingClientRect().width : 0 };
+  });
+  assert.equal(step.n, 6, "six stages");
+  assert.ok(step.w > 200, `a stage body must be wider than 200px (was 16px), saw ${step.w}`);
+  await page.locator('.modal .mini.ghost', { hasText: "Close" }).first().click();
+
+  // The liquidation line is on screen in the default view.
+  const liq = await page.locator(".liq-grip").boundingBox();
+  const host = await page.locator(".chart-host").boundingBox();
+  assert.ok(liq && host && liq.y > host.y - 2 && liq.y < host.y + host.height + 2, "the liq handle must sit inside the chart");
+
+  const fatal = errors.filter((e) => !/Failed to load resource|429/.test(e));
+  assert.deepEqual(fatal, [], `console errors: ${fatal.join(" | ")}`);
+  await ctx.close();
+});
+
+test("9 · honesty: at 20x the hero does not claim a full cap", async () => {
+  const { page, ctx } = await open();
+  await page.waitForSelector('.slider[aria-label="Leverage"]', { timeout: 30000 });
+  await page.waitForTimeout(2500);
+  await page.locator('.slider[aria-label="Leverage"]').fill("20");
+  await page.waitForTimeout(900);
+  const hero = await page.locator(".hero").innerText();
+  assert.doesNotMatch(hero, /Cap a/, "a partial cover must not read as a full cap");
+  assert.match(hero, /This cover pays/, "the partial cover says what it pays");
+  assert.match(hero, /% of the \$/, "and what share of the margin that is");
+  // The same truth is on the meter.
+  assert.ok((await page.locator(".meter").count()) > 0, "the coverage meter renders");
+  await page.screenshot({ path: "/workspace/downloads/parachute-v3-hero-20x.png" });
+  await ctx.close();
+});
+
+test("10 · the liquidation line is draggable and moves leverage in 0.5x steps", async () => {
+  const { page, ctx } = await open();
+  await page.waitForSelector(".liq-grip", { timeout: 30000 });
+  await page.waitForTimeout(3000);
+  await page.locator(".card.terminal").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(500);
+  const before = await page.locator('.slider[aria-label="Leverage"]').inputValue();
+  const grip = await page.locator(".liq-grip").boundingBox();
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + grip.width / 2, grip.y - 30, { steps: 8 });
+  await page.waitForTimeout(150);
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+  const after = await page.locator('.slider[aria-label="Leverage"]').inputValue();
+  assert.notEqual(after, before, "dragging the line must change the leverage");
+  assert.equal(Number(after) * 2, Math.round(Number(after) * 2), "leverage snaps to 0.5x");
+  await ctx.close();
+});
+
+test("11 · expiry tabs are unique and every cover names the same expiry everywhere", async () => {
+  const { page, ctx } = await open();
+  await page.waitForSelector(".mat", { timeout: 40000 }).catch(() => {});
+  await page.waitForTimeout(2500);
+  const tabs = await page.locator(".mat").allInnerTexts();
+  assert.ok(tabs.length > 1, "more than one expiry");
+  assert.equal(new Set(tabs).size, tabs.length, `duplicate expiry tabs: ${tabs.join(" | ")}`);
+  const buy = await page.locator(".buy").innerText();
+  const cover = await page.locator(".card.cover h2").innerText();
+  const m = buy.match(/Buy (\S+) cover/);
+  assert.ok(m, "the buy button names its maturity");
+  assert.ok(cover.includes(m[1]), `cover header "${cover}" must name the same maturity "${m[1]}"`);
+  await page.locator(".buy").click();
+  await page.waitForSelector(".stepper h2", { timeout: 20000 });
+  const title = await page.locator(".stepper h2").innerText();
+  assert.ok(title.includes(m[1]), `stepper title "${title}" must match the button "${m[1]}"`);
+  await ctx.close();
+});
+
+test("12 · payoff: price ticks, a scrub readout, and a strike you can drag", async () => {
+  const { page, ctx } = await open();
+  await page.waitForSelector('[data-tour="payoff"] svg', { timeout: 40000 });
+  await page.waitForTimeout(2500);
+  await page.locator('[data-tour="payoff"]').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(500);
+  const ticks = await page.locator('[data-tour="payoff"] .payoff-axis').allTextContents();
+  assert.ok(ticks.filter((t) => /^\$\d/.test(t)).length >= 6, "x and y price ticks are drawn");
+  const svg = await page.locator('[data-tour="payoff"] svg').boundingBox();
+  await page.mouse.move(svg.x + svg.width * 0.3, svg.y + svg.height * 0.4);
+  await page.waitForTimeout(300);
+  const chip = await page.locator(".payoff-chip").innerText();
+  assert.match(chip, /no cover/, "the readout chip shows the unprotected number");
+  assert.match(chip, /with cover/, "and the protected number");
+  const before = await page.locator(".strike-grip").getAttribute("aria-valuetext");
+  const grip = await page.locator(".strike-grip").boundingBox();
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(svg.x + svg.width * 0.7, grip.y + 40, { steps: 12 });
+  await page.waitForTimeout(150);
+  await page.mouse.up();
+  await page.waitForTimeout(600);
+  const after = await page.locator(".strike-grip").getAttribute("aria-valuetext");
+  assert.notEqual(after, before, "dragging the strike line switches markets");
+  await ctx.close();
+});
+
+test("13 · ?v=judge starts at the hero and never covers the primary action", async () => {
+  for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    const { page, ctx } = await open("?v=judge", vp);
+    await page.waitForSelector(".tour", { timeout: 20000 });
+    await page.waitForTimeout(2500);
+    const start = await page.evaluate(() => Math.round(window.scrollY));
+    assert.equal(start, 0, `the tour must start at the hero (scrollY ${start})`);
+    const h = await page.evaluate(() => Math.round(document.querySelector(".tour").getBoundingClientRect().height));
+    if (vp.width <= 620) assert.ok(h <= 96, `mobile tour card must be <=96px, saw ${h}`);
+    for (let i = 0; i < 4; i++) {
+      const hit = await page.evaluate(() =>
+        ["cta-primary", "buy"].flatMap((cls) =>
+          [...document.querySelectorAll("." + cls)].map((e) => {
+            const a = e.getBoundingClientRect();
+            const t = document.querySelector(".tour").getBoundingClientRect();
+            return { cls, overlap: a.left < t.right && a.right > t.left && a.top < t.bottom && a.bottom > t.top };
+          }),
+        ),
+      );
+      assert.deepEqual(hit.filter((x) => x.overlap), [], "the tour card must not cover a primary action");
+      const next = page.locator('.tour-actions button:has-text("Next")').first();
+      if (await next.count()) await next.click();
+      await page.waitForTimeout(1200);
+    }
+    await ctx.close();
+  }
 });

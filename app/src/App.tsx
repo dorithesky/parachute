@@ -5,13 +5,13 @@ import { loadHoldings, loadLiveMarkets, liveOnly, ruleOf, windowStartOf, type Ho
 import { quoteSwap, minOutput, stateAfter } from "./lib/helpers";
 import {
   MAX_PAYOUT_USD,
+  MMR,
   bestCover,
   buildOption,
   liqPrice,
   marginOf,
   ladder,
   ladderCards,
-  payoffSeries,
   type CoverOption,
   type Position,
   type Side,
@@ -40,6 +40,7 @@ import { Stepper } from "./views/Stepper";
 import { RuleCard } from "./components/RuleCard";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { touchModel } from "./lib/touch";
+import { snapHalf } from "./lib/useTween";
 // The chart library is the largest single dependency; it loads after first paint
 // so the page is interactive before the trading terminal arrives.
 const Chart = lazy(() => import("./views/Chart").then((m) => ({ default: m.Chart })));
@@ -279,12 +280,11 @@ export default function App() {
     return cards[0] ?? best;
   }, [pickedId, options, cards, best, activeGroup]);
 
-  const series = useMemo(() => {
-    if (!selected || liq <= 0 || position.entry <= 0) return [];
-    const low = Math.min(liq, selected.strike) * 0.9;
-    const high = Math.max(position.entry, selected.strike) * 1.08;
-    return payoffSeries(position, selected, low, high, 70);
-  }, [selected, liq, position]);
+  // The strikes the current expiry tab sells — the payoff chart's drag targets.
+  const tabStrikes = useMemo(
+    () => (activeGroup ? activeGroup.options.map((o) => o.strike).sort((a, b) => a - b) : []),
+    [activeGroup],
+  );
 
   const myCover = useMemo(
     () =>
@@ -432,6 +432,47 @@ export default function App() {
     }
   }
 
+  const coverPct = selected && margin > 0 ? Math.min(1, selected.payout / margin) : 0;
+
+  // Dragging the liquidation line sets the leverage it implies (isolated
+  // margin, the same formula the position panel uses). Only a hand-set
+  // position can move; an exchange's liquidation price is a fact.
+  const dragLiq = exchangePosition
+    ? undefined
+    : (price: number) => {
+        const e = Number(entry);
+        if (!(e > 0) || !(price > 0)) return;
+        const r = price / e;
+        let lev: number;
+        if (side === "long") {
+          const q = 1 - r * (1 - MMR);
+          if (q <= 0) return;
+          lev = 1 / q;
+        } else {
+          const q = r * (1 + MMR) - 1;
+          lev = q <= 0 ? 26 : 1 / q;
+        }
+        const snapped = snapHalf(lev);
+        const clamped = Math.min(25, Math.max(1, snapped));
+        if (String(clamped) !== leverage) {
+          autoEntry.current = false;
+          setLeverage(String(clamped));
+        }
+      };
+
+  const focusCover = () => {
+    const el = document.querySelector<HTMLElement>('[data-tour="cover"]');
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    const btn = el.querySelector<HTMLButtonElement>(".buy");
+    if (!btn) return;
+    window.setTimeout(() => {
+      btn.focus({ preventScroll: true });
+      btn.classList.add("pulse");
+      window.setTimeout(() => btn.classList.remove("pulse"), 1300);
+    }, 420);
+  };
+
   const walletLabel = publicKey ? shortAddr(publicKey.toBase58()) : "…";
   const posUsd = exchangePosition?.sizeUsd ?? margin * (Number(leverage) || 1);
   const floor = pickedFloor(selected, margin);
@@ -523,33 +564,12 @@ export default function App() {
           marketsCount={markets.length}
           loading={marketsLoading}
           banner={banner}
+          onCover={focusCover}
+          coverBusy={selected === null}
         />
 
         <section className="stage">
-          <div className="col">
-            <TraderRail
-              busyOwner={busyOwner}
-              onPick={(owner) => {
-                setBusyOwner(owner);
-                setAddr(owner);
-                readPositions(owner).finally(() => setBusyOwner(null));
-              }}
-            />
-
-            <WalletPanel
-              wallets={wallets}
-              wallet={wallet}
-              addr={addr}
-              setAddr={setAddr}
-              onRead={readPositions}
-              onConnect={connect}
-              onDisconnect={disconnect}
-              lookup={lookup}
-              busy={lookupBusy}
-              posIdx={posIdx}
-              setPosIdx={setPosIdx}
-            />
-
+          <div className="pos-cell">
             <PositionPanel
               exchangePosition={exchangePosition}
               walletName={wallet?.name}
@@ -568,10 +588,11 @@ export default function App() {
               liq={liq}
               margin={margin}
               posUsd={posUsd}
+              coverage={coverPct}
             />
           </div>
 
-          <div className="col">
+          <div className="chart-cell">
             <Suspense
               fallback={
                 <section className="card terminal" aria-busy="true">
@@ -583,16 +604,19 @@ export default function App() {
               }
             >
               <ErrorBoundary label="The chart could not render">
-              <Chart
-                liq={liq}
-                entry={position.entry}
-                strike={selected?.strike ?? null}
-                rule={selected?.rule ?? "expiry"}
-                side={position.side}
-              />
+                <Chart
+                  liq={liq}
+                  entry={position.entry}
+                  strike={selected?.strike ?? null}
+                  rule={selected?.rule ?? "expiry"}
+                  side={position.side}
+                  onDragLiq={dragLiq}
+                />
               </ErrorBoundary>
             </Suspense>
+          </div>
 
+          <div className="cover-cell">
             <CoverPanel
               loading={marketsLoading}
               error={marketsError}
@@ -630,19 +654,71 @@ export default function App() {
                 ) : null
               }
             />
+          </div>
 
+          <div className="holds-cell">
+            <HoldingsPanel
+              holdings={holdings}
+              walletLabel={walletLabel}
+              claim={claim}
+              onClaim={claimOne}
+              onSell={sellOne}
+              now={now}
+            />
+          </div>
+
+          <div className="rail-cell">
+            {/* The wallet reader and the leaderboard are how you find a position
+                to cover; when you already have one they are reference, so they
+                open on demand instead of pushing the Buy button down a screen. */}
+            <details className="fold">
+              <summary>
+                <span>Watch a real trader, or read a wallet</span>
+                <span className="chev" aria-hidden>
+                  ▾
+                </span>
+              </summary>
+              <div className="fold-body">
+                <TraderRail
+                  busyOwner={busyOwner}
+                  onPick={(owner) => {
+                    setBusyOwner(owner);
+                    setAddr(owner);
+                    readPositions(owner).finally(() => setBusyOwner(null));
+                  }}
+                />
+                <WalletPanel
+                  wallets={wallets}
+                  wallet={wallet}
+                  addr={addr}
+                  setAddr={setAddr}
+                  onRead={readPositions}
+                  onConnect={connect}
+                  onDisconnect={disconnect}
+                  lookup={lookup}
+                  busy={lookupBusy}
+                  posIdx={posIdx}
+                  setPosIdx={setPosIdx}
+                />
+              </div>
+            </details>
           </div>
         </section>
 
-        {series.length > 0 && selected && (
+        {selected && liq > 0 && (
           <Payoff
-            series={series}
+            position={position}
             selected={selected}
             liq={liq}
             entry={position.entry}
             margin={margin}
             floor={floor}
             side={position.side}
+            strikes={tabStrikes}
+            onStrike={(strike) => {
+              const hit = activeGroup?.options.find((o) => o.strike === strike);
+              if (hit) setPickedId(hit.marketId);
+            }}
             model={
               spot
                 ? touchModel(
@@ -656,21 +732,6 @@ export default function App() {
           />
         )}
 
-        <div data-tour="replay">
-          <CrashSim onOpenReplay={() => setPreset("wick-1204")} />
-        </div>
-
-        <Underwrite
-          client={client}
-          market={markets.find((m) => m.marketId === selected?.marketId) ?? markets[0] ?? null}
-          publicKey={publicKey}
-          now={now}
-          onDone={() => {
-            refresh();
-            loadMarkets();
-          }}
-        />
-
         <MarketsTable
           markets={markets}
           selectedId={selected?.marketId ?? null}
@@ -681,17 +742,40 @@ export default function App() {
           now={now}
         />
 
-        <HoldingsPanel
-          holdings={holdings}
-          walletLabel={walletLabel}
-          claim={claim}
-          onClaim={claimOne}
-          onSell={sellOne}
-          now={now}
-        />
+        <details className="fold" data-tour="replay">
+          <summary>
+            <span>Dec 4: three liquidations inside one candle</span>
+            <span className="chev" aria-hidden>
+              ▾
+            </span>
+          </summary>
+          <div className="fold-body">
+            <CrashSim onOpenReplay={() => setPreset("wick-1204")} />
+          </div>
+        </details>
 
-        <TractionPanel />
-        <Evidence marketsCount={markets.length} />
+        <details className="fold">
+          <summary>
+            <span>For judges: underwriting, traction, and how it settles</span>
+            <span className="chev" aria-hidden>
+              ▾
+            </span>
+          </summary>
+          <div className="fold-body">
+            <Underwrite
+              client={client}
+              market={markets.find((m) => m.marketId === selected?.marketId) ?? markets[0] ?? null}
+              publicKey={publicKey}
+              now={now}
+              onDone={() => {
+                refresh();
+                loadMarkets();
+              }}
+            />
+            <TractionPanel />
+            <Evidence marketsCount={markets.length} />
+          </div>
+        </details>
       </main>
       )}
 

@@ -1,5 +1,7 @@
 /**
- * Header: brand, live SOL price, the demo wallet, and the 100% collateral badge.
+ * Header: the brand, the live SOL price, and the demo wallet. Three things —
+ * the devnet label, the data-source caption and the measured slot moved into
+ * the tooltip and the badge's own panel, where a sceptic can open them.
  */
 import type { ReactNode } from "react";
 import type { PublicKey } from "@solana/web3.js";
@@ -32,29 +34,25 @@ export function TopBar({
       <div className="brand">
         <img src={`${import.meta.env.BASE_URL}parachute.svg`} alt="" width={26} height={26} />
         <span className="brand-name">Parachute</span>
-        <span className="pill devnet">devnet</span>
         {badge}
       </div>
       <div className="top-right">
-        <div className="spot">
+        <div
+          className="spot"
+          title={`${spot?.source === "pyth-onchain" ? "Pyth SOL/USD, read on chain" : "ticker"} · devnet play money`}
+        >
           <span className="spot-label">SOL</span>
           <span className="spot-value">{spot ? fmtPrice(spot.price) : "—"}</span>
           {change24h !== null && (
             <span className={`chg ${change24h < 0 ? "down" : "up"}`}>
               {change24h > 0 ? "+" : ""}
-              {change24h.toFixed(1)}% 24h
+              {change24h.toFixed(1)}%
             </span>
           )}
-          <span
-            className={`spot-src ${spot?.source === "pyth-onchain" ? "ok" : "warn"}`}
-            title={spot?.fallbackReason ?? "Pyth SOL/USD PriceUpdateV2, read from the account"}
-          >
-            {spot?.source === "pyth-onchain" ? "Pyth on-chain" : "ticker"}
-          </span>
         </div>
         <div
           className="wallet"
-          title={`${publicKey?.toBase58() ?? ""} · ${balances?.sol?.toFixed(3) ?? "0"} SOL`}
+          title={`${publicKey?.toBase58() ?? ""} · ${balances?.sol?.toFixed(3) ?? "0"} SOL · demo wallet, devnet`}
         >
           <span className="dot" data-status={status} />
           {status === "ready" ? (

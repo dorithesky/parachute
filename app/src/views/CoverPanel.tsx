@@ -1,9 +1,10 @@
 /**
- * 3 · The cover: ladder, numbers, coverage, and the one buy button.
+ * The cover: the ladder, the numbers that matter, and the one buy button.
  */
 import type { ReactNode } from "react";
 import {
   IMPACT_WARN_PP,
+  coverWhen,
   fmtCountdown,
   fmtPrice,
   fmtUsd,
@@ -11,10 +12,10 @@ import {
   type CoverOption,
   type Side,
 } from "../lib/cover";
+import { useTween } from "../lib/useTween";
 import type { Holding } from "../lib/markets";
 import { REPO_URL, SOLSCAN } from "../lib/constants";
 import { Ladder } from "../components/Ladder";
-import { CoverageBadge } from "./Coverage";
 
 type TxState = { status: "idle" | "pending" | "done" | "error"; sig?: string; msg?: string };
 
@@ -44,7 +45,7 @@ export function CoverPanel({
   loading: boolean;
   error: string | null;
   marketsCount: number;
-  groups: { key: string; label: string; days: number; options: CoverOption[] }[];
+  groups: { key: string; label: string; days: number; endTs: number; options: CoverOption[] }[];
   activeKey: string | null;
   onPickMaturity: (k: string) => void;
   cards: CoverOption[];
@@ -64,11 +65,21 @@ export function CoverPanel({
   ruleCard?: ReactNode;
 }) {
   const busy = buy.status === "pending";
+  // The four figures move to their new value instead of snapping when a
+  // different strike is picked.
+  const figs = useTween(
+    {
+      payout: selected?.payout ?? 0,
+      premium: selected?.premium ?? 0,
+      perMargin: (selected?.premiumOfMargin ?? 0) * 100,
+      floor,
+    },
+    200,
+  );
   return (
     <div className="card cover" data-tour="cover">
       <h2>
-        3 · Your cover{" "}
-        {selected && <span className="muted small">· {maturityLabel(selected.days)}</span>}
+        Your cover{selected ? <span className="muted small"> · {coverWhen(selected)}</span> : null}
       </h2>
       {loading && <p className="muted">Reading cover markets from devnet…</p>}
       {!loading && marketsCount === 0 && (
@@ -89,36 +100,6 @@ export function CoverPanel({
             side={side}
             now={now}
           />
-
-          <CoverageBadge payout={selected.payout} margin={margin} depthLimit={selected.depthLimit} />
-
-          <div className="figs">
-            <div>
-              <span>Payout if liquidated</span>
-              <b className="good">{fmtUsd(selected.payout, 2)}</b>
-            </div>
-            <div>
-              <span>You pay</span>
-              <b>{fmtUsd(selected.premium, 2)}</b>
-            </div>
-            <div>
-              <span>Cover per $ of margin</span>
-              <b>
-                {selected.premiumOfMargin ? (selected.premiumOfMargin * 100).toFixed(1) : "—"}¢
-              </b>
-            </div>
-            <div>
-              <span>Loss floor with cover</span>
-              <b className={floor > -margin ? "good" : ""}>{fmtUsd(floor, 2)}</b>
-            </div>
-          </div>
-
-          <p className="muted small cap">
-            {side === "long" ? "NO" : "YES"} on “{selected.name}” ·{" "}
-            {(selected.priceBefore * 100).toFixed(0)}% YES now · depth limit{" "}
-            {fmtUsd(selected.depthLimit)} per buy
-            {selected.capped ? " · this buy is capped by depth" : ""}
-          </p>
 
           {selected.impactPp > IMPACT_WARN_PP && (
             <p className="note warn">
@@ -141,6 +122,25 @@ export function CoverPanel({
                 ? "Setting up your wallet…"
                 : `Buy ${maturityLabel(selected.days)} cover for ${fmtUsd(selected.premium, 2)}`}
           </button>
+
+          <div className="figs">
+            <div>
+              <span>Payout if liquidated</span>
+              <b className="good">{fmtUsd(figs.payout, 2)}</b>
+            </div>
+            <div>
+              <span>You pay</span>
+              <b>{fmtUsd(figs.premium, 2)}</b>
+            </div>
+            <div>
+              <span>Per $ of margin</span>
+              <b>{figs.perMargin.toFixed(1)}¢</b>
+            </div>
+            <div>
+              <span>Loss floor with cover</span>
+              <b className={floor > -margin ? "good" : ""}>{fmtUsd(figs.floor, 2)}</b>
+            </div>
+          </div>
 
           {(buy.status === "done" || covered) && (
             <div className="covered">
@@ -171,10 +171,10 @@ export function CoverPanel({
 
           <p className="fine">
             {selected.rule === "touch-below" || selected.rule === "touch-above"
-              ? "This market settles on the touch rule: it pays if SOL reached the strike in any minute of the window, so an intraday liquidation is covered even if the price closes back above it."
-              : `The cover pays only if SOL ends ${side === "long" ? "below" : "above"} ${fmtPrice(
+              ? "Settles on the touch rule: pays if SOL reached the strike any minute before expiry."
+              : `Settles at expiry: pays only if SOL ends ${side === "long" ? "below" : "above"} ${fmtPrice(
                   selected.strike,
-                )} at expiry. An intraday touch that liquidates you is not covered by this market — that is the case the touch rule was built for.`}{" "}
+                )}.`}{" "}
             <a href={`${REPO_URL}/blob/main/docs/limits.md`}>Limits ↗</a>
           </p>
         </>

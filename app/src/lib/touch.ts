@@ -109,7 +109,17 @@ export function ruleSentence(
   endTs: number,
   windowStart?: number,
 ): string {
-  const stamp = (t: number) => new Date(t * 1000).toISOString().slice(5, 16).replace("T", " ") + "Z";
+  // Seoul time, like the expiry tabs: a rule a person has to convert in their
+  // head is a rule they will misread.
+  const stamp = (t: number) =>
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Seoul",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(new Date(t * 1000)) + " KST";
   const end = stamp(endTs);
   const start = windowStart ? `${stamp(windowStart)} to ` : "";
   if (rule === "expiry") {

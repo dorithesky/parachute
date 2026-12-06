@@ -25,8 +25,10 @@ export function JudgeTour({
     onPanel?.(step.panel ?? null);
     const t = setTimeout(() => {
       const el = document.querySelector(`[data-tour="${step.anchor}"]`);
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-      else window.scrollTo({ top: 0, behavior: "smooth" });
+      // The tour starts at the hero, never mid-page. The card is a bar at the
+      // bottom: centring the target keeps every Buy button above it.
+      if (!el || step.anchor === "hero") window.scrollTo({ top: 0, behavior: "smooth" });
+      else el.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 260);
     return () => clearTimeout(t);
   }, [step.anchor, step.panel, onPanel]);

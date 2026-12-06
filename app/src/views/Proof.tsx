@@ -59,6 +59,7 @@ export interface ProofFile {
     markets: number;
     live: number;
     settled: number;
+    settledMarkets?: number;
     claims: number;
     swaps: number;
     uniqueWallets: number;
@@ -112,7 +113,15 @@ export function Proof() {
 
       <div className="kpis wide">
         <Kpi k="markets opened" v={h ? String(h.markets) : "—"} s={h ? `${h.live} live now` : ""} />
-        <Kpi k="settled" v={h ? String(h.settled) : "—"} s="resolved by the keeper" />
+        <Kpi
+          k="settled"
+          v={h ? String(h.settled) : "—"}
+          s={
+            h?.settledMarkets && h.settledMarkets !== h.settled
+              ? `resolver receipts · ${h.settledMarkets} markets ended`
+              : "resolved by the keeper"
+          }
+        />
         <Kpi k="claims paid" v={h ? String(h.claims) : "—"} s="1 token = 1 mUSDC" />
         <Kpi k="swaps" v={h ? String(h.swaps) : "—"} s={h ? `${usd(h.volumeUsdc)} moved` : ""} />
         <Kpi k="signing wallets" v={h ? String(h.uniqueWallets) : "—"} s="all devnet burners" />

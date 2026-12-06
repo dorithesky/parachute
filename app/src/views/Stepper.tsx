@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Connection, Keypair } from "@solana/web3.js";
 import type { PmAmmClient } from "@pm-amm/sdk";
-import { fmtPrice, fmtUsd, type CoverOption } from "../lib/cover";
+import { cleanMarketName, coverWhen, fmtPrice, fmtUsd, maturityLabel, type CoverOption } from "../lib/cover";
 import { minOutput, quoteSwap } from "../lib/helpers";
 import type { LiveMarket } from "../lib/markets";
 import { SOLSCAN } from "../lib/constants";
@@ -207,27 +207,27 @@ export function Stepper({
     <div className="modal-back" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="modal stepper" onClick={(e) => e.stopPropagation()}>
         <div className="chart-head">
-          <h2>Buy {selected.days < 1.6 ? "48h" : `${Math.round(selected.days)}d`} cover · {fmtPrice(selected.strike)}</h2>
+          <h2>Buy {maturityLabel(selected.days)} cover · {fmtPrice(selected.strike)}</h2>
           <button className="mini ghost" onClick={onClose}>
             Close (Esc)
           </button>
         </div>
         <p className="muted small">
-          {selected.side === "no" ? "NO" : "YES"} on “{selected.name}” · payout {fmtUsd(selected.payout, 2)} · premium{" "}
-          {fmtUsd(selected.premium, 2)} · {(selected.priceBefore * 100).toFixed(0)}% YES now
+          {selected.side === "no" ? "NO" : "YES"} on “{cleanMarketName(selected.name)}” · {coverWhen(selected)} · payout{" "}
+          {fmtUsd(selected.payout, 2)} · premium {fmtUsd(selected.premium, 2)}
         </p>
 
         <ol className="step-list">
           {STEPS.map((meta) => {
             const s = steps.find((x) => x.key === meta.key)!;
             return (
-              <li key={meta.key} className={`step ${s.state}`}>
-                <span className="step-dot" aria-hidden="true" />
-                <div className="step-body">
+              <li key={meta.key} className={`tx-step ${s.state}`}>
+                <span className="tx-dot" aria-hidden="true" />
+                <div className="tx-body">
                   <b>{meta.label}</b>
                   <span className="muted small">{s.detail || meta.blurb}</span>
                 </div>
-                {s.ms !== undefined && <span className="step-ms muted small">{s.ms} ms</span>}
+                {s.ms !== undefined && <span className="tx-ms muted small">{s.ms} ms</span>}
               </li>
             );
           })}

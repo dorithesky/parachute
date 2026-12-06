@@ -248,8 +248,40 @@ export function buildOption(
 
 /** Maturity bucket label, e.g. "24h", "3d", "7d", "12d". */
 export function maturityLabel(days: number): string {
+  // A market that expires in 1.2 hours is not a "24h" cover; two groups both
+  // labelled 24h were the visible symptom of this rounding.
+  if (days < 0.2) return `${Math.max(1, Math.round(days * 24))}h`;
   if (days < 1.6) return "24h";
   return `${Math.round(days)}d`;
+}
+
+/**
+ * An expiry as a person reads a clock: KST, because the trader is in Seoul.
+ * A 24h label alone named two different expiries "24h"; the tab, the card and
+ * the stepper all carry the timestamp so no two choices read the same.
+ */
+export function fmtExpiry(endTs: number, withZone = false): string {
+  if (!(endTs > 0)) return "—";
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Seoul",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(new Date(endTs * 1000));
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return `${get("month")}-${get("day")} ${get("hour")}:${get("minute")}${withZone ? " KST" : ""}`;
+}
+
+/** A market's catalogue name, without the horizon that its expiry now states. */
+export function cleanMarketName(name: string): string {
+  return name.replace(/\s+at\s+\d+h$/i, "").replace(/\u0000/g, "").trim();
+}
+
+/** The label used wherever a cover is named: maturity plus its clock time. */
+export function coverWhen(o: Pick<CoverOption, "days" | "endTs">): string {
+  return `${maturityLabel(o.days)} · ${fmtExpiry(o.endTs)}`;
 }
 
 /** Group options by expiry, nearest first; keep the best option per shape. */
@@ -257,6 +289,7 @@ export function ladder(options: CoverOption[]): {
   key: string;
   label: string;
   days: number;
+  endTs: number;
   options: CoverOption[];
 }[] {
   const groups = new Map<number, CoverOption[]>();
@@ -270,7 +303,8 @@ export function ladder(options: CoverOption[]): {
     .map(([key, list]) => {
       list.sort((a, b) => a.strike - b.strike);
       const days = Math.min(...list.map((o) => o.days));
-      return { key: String(key), label: maturityLabel(days), days, options: list };
+      const endTs = Math.min(...list.map((o) => o.endTs));
+      return { key: String(key), label: maturityLabel(days), days, endTs, options: list };
     })
     .sort((a, b) => a.days - b.days);
 }

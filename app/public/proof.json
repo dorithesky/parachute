@@ -1,12 +1,13 @@
 {
-  "generatedAt": "2026-12-05T23:17:26.695Z",
+  "generatedAt": "2026-12-06T00:52:58.392Z",
   "cluster": "devnet",
   "program": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
   "collateral": "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
   "headline": {
     "markets": 20,
     "live": 20,
-    "settled": 5,
+    "settled": 3,
+    "settledMarkets": 5,
     "claims": 8,
     "swaps": 11,
     "uniqueWallets": 3,

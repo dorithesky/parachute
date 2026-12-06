@@ -1,7 +1,10 @@
 /**
- * 5 · The terminal: 300 real candles, live ticks, and the three lines that
- * matter — where you entered, where you are liquidated, and where the cover
- * pays.
+ * The terminal: 300 real candles, live ticks, and the three lines that matter —
+ * where you entered, where you are liquidated, and where the cover pays.
+ *
+ * The liquidation line is also a handle. Drag it and the position's leverage,
+ * margin and the cover premium follow: the liquidation price becomes something
+ * you set with your hand, which is the whole idea of the product.
  *
  * Data: Coinbase Exchange SOL-USD (public, no key). 5-minute candles for 25
  * hours, then a 1-tick/second WebSocket feed that updates the newest candle. If
@@ -29,23 +32,35 @@ export function Chart({
   strike,
   rule,
   side,
+  onDragLiq,
 }: {
   liq: number;
   entry: number;
   strike: number | null;
   rule: string;
   side: "long" | "short";
+  /** When set, the liquidation line can be dragged; the price lands here. */
+  onDragLiq?: (price: number) => void;
 }) {
   const host = useRef<HTMLDivElement | null>(null);
   const chart = useRef<IChartApi | null>(null);
   const series = useRef<ISeriesApi<"Candlestick"> | null>(null);
   const lastCandle = useRef<Candle | null>(null);
+  const levels = useRef<{ liq: number; entry: number; strike: number | null }>({
+    liq,
+    entry,
+    strike,
+  });
+  levels.current = { liq, entry, strike };
+  const drag = useRef(false);
   const [candles, setCandles] = useState<Candle[]>([]);
   const [loadMs, setLoadMs] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [feed, setFeed] = useState<FeedStatus>("connecting");
   const [feedNote, setFeedNote] = useState<string>("");
   const [lastTick, setLastTick] = useState<{ price: number; at: number } | null>(null);
+  const [gripY, setGripY] = useState<number | null>(null);
+  const [dragging, setDragging] = useState(false);
 
   // --- data ---------------------------------------------------------------
   useEffect(() => {
@@ -71,14 +86,14 @@ export function Chart({
       layout: {
         background: { color: "transparent" },
         textColor: "#8b98ab",
-        fontSize: 11,
+        fontSize: 12,
         attributionLogo: false,
       },
       grid: {
         vertLines: { color: "#151c28" },
         horzLines: { color: "#151c28" },
       },
-      rightPriceScale: { borderColor: "#1b2231" },
+      rightPriceScale: { borderColor: "#1b2231", scaleMargins: { top: 0.08, bottom: 0.08 } },
       timeScale: { borderColor: "#1b2231", timeVisible: true, secondsVisible: false },
       crosshair: { mode: 0 },
       handleScale: { axisPressedMouseMove: false },
@@ -91,6 +106,19 @@ export function Chart({
       wickDownColor: "#f97362",
       priceLineVisible: true,
       lastValueVisible: true,
+      // The three levels must be on screen in the default view. The candles
+      // alone autoscale to their own high/low, which put a liquidation $5 away
+      // outside the axis while the legend still named it — the product's one
+      // sentence was false on its own first screen.
+      autoscaleInfoProvider: (original: () => { priceRange: { minValue: number; maxValue: number } } | null) => {
+        let base: { minValue: number; maxValue: number } | null = null;
+        try {
+          base = original()?.priceRange ?? null;
+        } catch {
+          base = null;
+        }
+        return { priceRange: rangeFor(levels.current, base) };
+      },
     });
     chart.current = c;
     series.current = s;
@@ -126,8 +154,7 @@ export function Chart({
   // Overlays: entry, liquidation, strike. Re-created when the values change.
   const overlays = useMemo(() => {
     if (candles.length === 0) return [];
-    const prices = candles.flatMap((c) => [c.high, c.low]);
-    const out = [
+    return [
       entry > 0 && {
         price: entry,
         color: "#8b98ab",
@@ -137,18 +164,17 @@ export function Chart({
       liq > 0 && {
         price: liq,
         color: "#f97362",
-        title: side === "long" ? "liquidation" : "liquidation",
+        title: "liquidation",
         lineStyle: LineStyle.Dashed,
       },
       strike && {
         price: strike,
         color: "#34d399",
-        title: rule === "touch-below" ? "touch ≤ pays" : rule === "touch-above" ? "touch ≥ pays" : "strike",
+        title:
+          rule === "touch-below" ? "touch ≤ pays" : rule === "touch-above" ? "touch ≥ pays" : "strike",
         lineStyle: LineStyle.Solid,
       },
     ].filter(Boolean) as { price: number; color: string; title: string; lineStyle: LineStyle }[];
-    void prices;
-    return out;
   }, [candles, entry, liq, strike, rule, side]);
 
   useEffect(() => {
@@ -179,6 +205,63 @@ export function Chart({
       }
     };
   }, [overlays]);
+
+  // The handle rides the liquidation price. priceToCoordinate is the only
+  // honest way to know where the line was drawn, so it is re-read on every
+  // price change and on a slow tick while the chart resizes.
+  useEffect(() => {
+    const sync = () => {
+      const s = series.current;
+      if (!s || drag.current) return;
+      const y = liq > 0 ? s.priceToCoordinate(liq) : null;
+      setGripY(typeof y === "number" && Number.isFinite(y) ? y : null);
+    };
+    sync();
+    const t = setInterval(sync, 350);
+    return () => clearInterval(t);
+  }, [liq, candles.length]);
+
+  const startDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!onDragLiq || !host.current) return;
+    e.preventDefault();
+    (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
+    drag.current = true;
+    setDragging(true);
+    // A moving axis under the finger would make the line chase its own
+    // coordinate; freeze the scale for the length of the drag.
+    try {
+      series.current?.priceScale().applyOptions({ autoScale: false });
+    } catch {
+      /* chart gone */
+    }
+  };
+
+  const moveDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!drag.current || !onDragLiq || !host.current) return;
+    const s = series.current;
+    if (!s) return;
+    const box = host.current.getBoundingClientRect();
+    const y = e.clientY - box.top;
+    const price = s.coordinateToPrice(y);
+    if (price !== null && Number.isFinite(price)) onDragLiq(price);
+    setGripY(y);
+  };
+
+  const endDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!drag.current) return;
+    drag.current = false;
+    setDragging(false);
+    try {
+      (e.currentTarget as HTMLDivElement).releasePointerCapture(e.pointerId);
+    } catch {
+      /* already released */
+    }
+    try {
+      series.current?.priceScale().applyOptions({ autoScale: true });
+    } catch {
+      /* chart gone */
+    }
+  };
 
   // --- live ticks ---------------------------------------------------------
   useEffect(() => {
@@ -223,9 +306,9 @@ export function Chart({
 
   const feedText =
     feed === "live"
-      ? "live · 1 tick/s"
+      ? "live"
       : feed === "polling"
-        ? "polling · 8s"
+        ? "polling"
         : feed === "connecting"
           ? "connecting…"
           : "offline";
@@ -233,23 +316,54 @@ export function Chart({
   return (
     <section className="card terminal" data-tour="chart" aria-label="SOL price and cover levels">
       <div className="chart-head">
-        <h2>SOL-USD · 5-minute · {candles.length || "…"} candles</h2>
+        <h2>SOL price and cover levels</h2>
         <div className="chart-badges">
           <span className={`feed ${feed}`} title={feedNote || "Coinbase ticker WebSocket"}>
             {feedText}
           </span>
           {lastTick && (
-            <span className="muted small mono">
-              {fmtPrice(lastTick.price)} · {new Date(lastTick.at).toISOString().slice(11, 19)}Z
-            </span>
+            <span className="muted small">{fmtPrice(lastTick.price)}</span>
           )}
           {loadMs !== null && <span className="muted small">{loadMs} ms</span>}
         </div>
       </div>
       {/* No inline skeleton: the host is always exactly chart-height, so
           candles arriving never move the panels below (CLS, G7). */}
-      <div ref={host} className="chart-host" aria-busy={candles.length === 0} />
-      {error && <p className="note warn">candles unavailable ({error}) — retrying with the price feed only</p>}
+      <div ref={host} className="chart-host" aria-busy={candles.length === 0}>
+        {gripY !== null && liq > 0 && (
+          <div
+            className={`liq-grip ${dragging ? "dragging" : ""} ${onDragLiq ? "" : "locked"}`}
+            style={{ top: `${gripY}px` }}
+            role={onDragLiq ? "slider" : undefined}
+            tabIndex={onDragLiq ? 0 : undefined}
+            aria-label={onDragLiq ? "Liquidation price" : undefined}
+            aria-valuetext={fmtPrice(liq)}
+            aria-valuemin={onDragLiq ? 1 : undefined}
+            aria-valuemax={onDragLiq ? 25 : undefined}
+            title={
+              onDragLiq
+                ? "Drag to set your liquidation price"
+                : "The exchange's liquidation price (read-only)"
+            }
+            onPointerDown={startDrag}
+            onPointerMove={moveDrag}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            onKeyDown={(e) => {
+              if (!onDragLiq) return;
+              if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+                e.preventDefault();
+                onDragLiq(liq + (e.key === "ArrowUp" ? 0.25 : -0.25));
+              }
+            }}
+          >
+            liq
+          </div>
+        )}
+      </div>
+      {error && (
+        <p className="note warn">candles unavailable ({error}) — retrying with the price feed only</p>
+      )}
       <div className="legend">
         <span className="l">entry {entry > 0 ? fmtPrice(entry) : "—"}</span>
         <span className="l bad">liquidation {liq > 0 ? fmtPrice(liq) : "—"}</span>
@@ -260,11 +374,31 @@ export function Chart({
           </span>
         )}
       </div>
-      <p className="fine">
-        Coinbase Exchange SOL-USD candles ({`granularity=300`}), updated by the public ticker
-        WebSocket. The cover pays on this feed&apos;s minute lows — see the settlement rule for the
-        exact query.
-      </p>
+      {onDragLiq ? (
+        <p className="chart-hint">
+          Drag the red <b>liq</b> line: leverage moves in 0.5× steps and the cover price follows.
+        </p>
+      ) : (
+        <p className="chart-hint">Live candles (Coinbase), 5-minute bars, one tick a second.</p>
+      )}
     </section>
   );
+}
+
+/** The visible price range: the candles, plus the three levels with 8% air. */
+function rangeFor(
+  l: { liq: number; entry: number; strike: number | null },
+  base: { minValue: number; maxValue: number } | null,
+) {
+  const vals = [l.liq, l.entry, l.strike].filter(
+    (v): v is number => typeof v === "number" && Number.isFinite(v) && v > 0,
+  );
+  if (base && Number.isFinite(base.minValue) && Number.isFinite(base.maxValue)) {
+    vals.push(base.minValue, base.maxValue);
+  }
+  if (vals.length === 0) return { minValue: 0, maxValue: 1 };
+  const lo = Math.min(...vals);
+  const hi = Math.max(...vals);
+  const pad = (hi - lo) * 0.08 || hi * 0.02 || 1;
+  return { minValue: lo - pad, maxValue: hi + pad };
 }

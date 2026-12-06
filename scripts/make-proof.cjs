@@ -110,7 +110,12 @@ const out = {
   headline: {
     markets: opened,
     live,
-    settled: stats ? stats.settled : settlements.length,
+    // A KPI must equal the rows a judge can open. `stats.settled` counts every
+    // market the chain saw resolve (5); the ledger below holds the resolver
+    // receipts (3). The headline shows the receipts and says how many markets
+    // ended, so the number above the table matches the table.
+    settled: settlements.length,
+    settledMarkets: markets.filter((m) => m.winningSide).length,
     claims: stats ? stats.claims : null,
     swaps: stats ? stats.swaps : null,
     uniqueWallets: stats ? stats.uniqueWallets : null,

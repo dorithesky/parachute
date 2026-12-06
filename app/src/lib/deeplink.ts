@@ -110,51 +110,43 @@ export const JUDGE_COPY: Record<JudgeView, JudgeCopy> = {
   },
 };
 
-/** The guided tour, in screen order — seven steps in about two minutes. */
+/** The guided tour, in screen order — six steps in about two minutes. */
 export const TOUR_STEPS: { anchor: string; title: string; caption: string; panel?: Panel }[] = [
   {
-    anchor: "replay",
-    title: "1/7 · Dec 4, 22:45",
+    anchor: "hero",
+    title: "1/6 · The whole product",
     caption:
-      "Three real liquidation prices sat inside one five-minute candle. SOL closed above all of them, so a closing-price cover paid $0. Next opens the tape.",
+      "One number: what a liquidation costs you today, and what it costs to cap it. The button below starts the cover.",
+  },
+  {
+    anchor: "position",
+    title: "2/6 · Your position",
+    caption:
+      "Leverage and size are sliders — move them and the liquidation price, the cover and its price follow live.",
+  },
+  {
+    anchor: "chart",
+    title: "3/6 · Set the liquidation price",
+    caption:
+      "Drag the red liq line on the chart. Leverage moves in 0.5× steps and the cover re-prices with it.",
   },
   {
     anchor: "cover",
-    title: "2/7 · What actually pays",
+    title: "4/6 · Pick the strike, buy",
     caption:
-      "A cover struck at the liquidation price, settled on the published touch rule — did SOL reach the strike, any minute before expiry.",
+      "Each card is a different strike and expiry, with the real premium and payout from the pm-AMM. Buy is one signature on devnet.",
   },
   {
-    anchor: "rail",
-    title: "3/7 · Watch a real trader",
+    anchor: "payoff",
+    title: "5/6 · What it pays",
     caption:
-      "Live Jupiter Perps positions from the public leaderboard, read-only. Open one and the ladder fills with its liquidation price.",
-  },
-  {
-    anchor: "cover",
-    title: "4/7 · Buy the cover",
-    caption:
-      "One button buys it on devnet with the demo wallet — the transaction is real and links to Solscan. Play money, real ledger.",
-  },
-  {
-    anchor: "why",
-    panel: "why",
-    title: "5/7 · Why the pm-AMM",
-    caption:
-      "Three tabs, live numbers: liquidity decays on schedule, a market opens with no maker, and every vault is measured against what it owes.",
+      "Scrub the curve for any price, drag the green strike line to compare markets, switch Expiry/Touch to see the gap the touch rule closes.",
   },
   {
     anchor: "proof",
     panel: "proof",
-    title: "6/7 · Check the receipts",
+    title: "6/6 · Check the receipts",
     caption:
-      "Markets, settlements, claims, fees and the keeper that resolves them — each line a devnet transaction.",
-  },
-  {
-    anchor: "developers",
-    panel: "developers",
-    title: "7/7 · Three lines",
-    caption:
-      "The same wallet this page is showing, read by the SDK and priced by the market — copy it and it runs.",
+      "Every market, settlement and cover is a devnet transaction with a Solscan link — including the numbers that look small.",
   },
 ];
