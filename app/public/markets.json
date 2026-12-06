@@ -19,7 +19,11 @@
     "createdAt": "2026-12-05T04:14:33.199Z",
     "seedPriceBps": 5240,
     "createSig": "3eiTDijm2iZ77Zypzi9DGKh4QQCmvvz4G8ck5VUv92taAPS1SWpoLeKi3sg768c2fZQFCLVb77oE3dPqy1EymRrF",
-    "hidden": true
+    "hidden": true,
+    "resolved": true,
+    "winningSide": "yes",
+    "resolveSig": "f1hHvzmMZZ5cT1ZRfPK5RKUiKmSiG6kis74gNKDnhHeK3VA8TqKUT3eh3pDUMhSTfio2Hym6iuPWFTd7Fj2n4bM",
+    "resolvedPyth": 58.560001
   },
   {
     "marketId": 248894336246456,
@@ -49,7 +53,12 @@
     "name": "SOL ≥ $62.5 at 2026-12-06",
     "createdAt": "2026-12-05T04:23:10.886Z",
     "seedPriceBps": 500,
-    "createSig": "2QBQ9H5f8aapdKsDUuhKtF7fhJ19QuUb8dPovrQmv11PpBrgpPLvB1MrhiKgbHMkggtcc2TnGs6VNAE3w9Y97Wzu"
+    "createSig": "2QBQ9H5f8aapdKsDUuhKtF7fhJ19QuUb8dPovrQmv11PpBrgpPLvB1MrhiKgbHMkggtcc2TnGs6VNAE3w9Y97Wzu",
+    "resolved": true,
+    "winningSide": "no",
+    "resolveSig": "3sPbdQyoDnDPjwGmFaKJCkFw89joaCtSzUbkRi47eN4pQbKDbgtfcMmxHtegu3ckKG9h9puHaUfbNayCVcMsbvgG",
+    "resolvedPyth": 58.560001,
+    "hidden": true
   },
   {
     "marketId": 232144584552544,
@@ -59,7 +68,11 @@
     "createdAt": "2026-12-05T04:22:27.549Z",
     "seedPriceBps": 4577,
     "createSig": "3zH271QfQxdoBSQty5vfHSn729RuBhQAcHMqT6r3CgNuwi6dFH9WRhCqnVzNRWzc5re6zgcYFnY31Se4oDkYRS5E",
-    "hidden": true
+    "hidden": true,
+    "resolved": true,
+    "winningSide": "no",
+    "resolveSig": "2gmFXVFBWCL7pUQoxdUEFoXuy547TXP5UTepXQKMCFxWoDdgFySABSomecdV16DcYVjR6zJAuJHaxGCUJ9xsnpLQ",
+    "resolvedPyth": 58.560001
   },
   {
     "marketId": 225180851716993,
@@ -98,7 +111,7 @@
     "resolveSig": "3rFgZRXp4KxzzqHzSK5JyTT1KBxV9rdr7urw7v2Zi6cHCxT5Yari3k831z8ZyuBXb8GsYTy98QRU9z7K15iDrvj4",
     "resolvedPyth": 57.41813341,
     "hidden": true,
-    "recoveryTries": 1
+    "recoveryTries": 2
   },
   {
     "marketId": 196480400622103,
@@ -107,7 +120,12 @@
     "name": "SOL ≥ $51 at 2026-12-06",
     "createdAt": "2026-12-05T04:23:08.899Z",
     "seedPriceBps": 9500,
-    "createSig": "28vgKuHPgoNmu2oQCGKuGaZS3SrQqLPTbKJufH1Vd1XJeaUdUydg3fz6WkpoZzGge62djVksz5rMoy5HcPawbjyc"
+    "createSig": "28vgKuHPgoNmu2oQCGKuGaZS3SrQqLPTbKJufH1Vd1XJeaUdUydg3fz6WkpoZzGge62djVksz5rMoy5HcPawbjyc",
+    "resolved": true,
+    "winningSide": "yes",
+    "resolveSig": "67YTMy9FiCm83H3U67jsmPHPHWrGzsvWFSy1ZKmsQu8hJnZUcicfJCdT5UH6FXWk2cpbjQycdv1bPNmbtrJxNawP",
+    "resolvedPyth": 58.560001,
+    "hidden": true
   },
   {
     "marketId": 182816668276577,
@@ -161,7 +179,11 @@
     "createdAt": "2026-12-05T04:22:25.751Z",
     "seedPriceBps": 5476,
     "createSig": "2QSTPAKDSjHUv7akZQYzeNWuZxBGh8mUuwCbprNUwbiGjipzeFQY42UTtymASmDwG69zvJpH74zGT48d3JV9BSCq",
-    "hidden": true
+    "hidden": true,
+    "resolved": true,
+    "winningSide": "yes",
+    "resolveSig": "4bq2dgYTWpdR35QBwivKygUfLRiYqpmQJZ41NDTVn3MthZXVPDV5CY26AzFUhhdYUeE8nWZMGP7J21TJRoyEcU37",
+    "resolvedPyth": 58.560001
   },
   {
     "marketId": 127340463409802,
@@ -200,7 +222,11 @@
     "createdAt": "2026-12-05T04:14:38.553Z",
     "seedPriceBps": 4664,
     "createSig": "MTrqmeQ4gwDv5p8kivL91TenqBFTW9yjCjs9ZtdrSjawXGrTnKAJUhtpNHdiP3cKdpmAhxUF49e41XhKMQmMJiS",
-    "hidden": true
+    "hidden": true,
+    "resolved": true,
+    "winningSide": "no",
+    "resolveSig": "2S9AEj3X8LoP1sNUmMMSPDGUdKEuhsnUkzNbyAh44RUx7Th7nFcsQzgC7L5HdzqHrnMdMDdsik9b5Fp1VCWawFCw",
+    "resolvedPyth": 58.560001
   },
   {
     "marketId": 106167465162591,
@@ -209,7 +235,12 @@
     "name": "SOL ≥ $59.5 at 2026-12-06",
     "createdAt": "2026-12-05T04:23:03.636Z",
     "seedPriceBps": 1621,
-    "createSig": "39Eb6esbBaTACcjS69ydtFCWEWKEtdKqicagJDZ5QqFEuSdJdCSQU9LrjWghGs9Dd8CJ2Fv3UNX7BCfhFEjg6CSL"
+    "createSig": "39Eb6esbBaTACcjS69ydtFCWEWKEtdKqicagJDZ5QqFEuSdJdCSQU9LrjWghGs9Dd8CJ2Fv3UNX7BCfhFEjg6CSL",
+    "resolved": true,
+    "winningSide": "no",
+    "resolveSig": "2saLS2XcXfVPtLtUbqhSTh6aL8Wzv3jLGwwxYD7jC9We62WLjfMjWuYXNANQNmAzdX7dAvHsr7dWsNysyVsKdwe8",
+    "resolvedPyth": 58.560001,
+    "hidden": true
   },
   {
     "marketId": 90754664817786,
@@ -219,7 +250,11 @@
     "createdAt": "2026-12-05T04:14:29.730Z",
     "seedPriceBps": 4885,
     "createSig": "hqeerhnfRCaSP89oeSwJme7xBmWena1fSB8iB4ZPD8H8znPL97Fc9sUNYVgUYr9qbEvRHSzFRXSa8cH8BQkqtrn",
-    "hidden": true
+    "hidden": true,
+    "resolved": true,
+    "winningSide": "yes",
+    "resolveSig": "5ftmXTQkyLPpbepQRN3knF1gZwGM3sRRnb3gu32BNhUZ2hnWQncX9h6TaEfEXjVvSzVXwvsUnDyBdxZ2aXURvPdc",
+    "resolvedPyth": 58.560001
   },
   {
     "marketId": 79392707294878,
@@ -228,7 +263,12 @@
     "name": "SOL ≥ $58 at 2026-12-06",
     "createdAt": "2026-12-05T04:22:58.348Z",
     "seedPriceBps": 3286,
-    "createSig": "SMu41ZaQWdWEK3snsarBWwZ2q9hqPrnLTTUG9NSvqaPuTBTeuTv2AAHG2BRVyETiebEeUCi4oMCtx356mXs3wD2"
+    "createSig": "SMu41ZaQWdWEK3snsarBWwZ2q9hqPrnLTTUG9NSvqaPuTBTeuTv2AAHG2BRVyETiebEeUCi4oMCtx356mXs3wD2",
+    "resolved": true,
+    "winningSide": "yes",
+    "resolveSig": "4N8Cn8bUYJ3sEdjGQDejd2PXZdE5jW7tAwgeju9T96kxtbzCtiCqWxV9N58x1ywbzqpsb3rPZkqkdKSJb311dbUA",
+    "resolvedPyth": 58.560001,
+    "hidden": true
   },
   {
     "marketId": 66882324719691,
@@ -237,7 +277,12 @@
     "name": "SOL ≥ $55.5 at 2026-12-06",
     "createdAt": "2026-12-05T04:23:00.206Z",
     "seedPriceBps": 6885,
-    "createSig": "45DF6k8C431jd7zFWp5FAwpgaUzaq6twhY73X7nWpm5vrUBch6yJYw6xWJkvipYgY4XtkAzQoV27qcDYhuSnpiRH"
+    "createSig": "45DF6k8C431jd7zFWp5FAwpgaUzaq6twhY73X7nWpm5vrUBch6yJYw6xWJkvipYgY4XtkAzQoV27qcDYhuSnpiRH",
+    "resolved": true,
+    "winningSide": "yes",
+    "resolveSig": "3hKkqz2JMeYEnPGoaUJ41YECx6ADR3QmNjX7hSivHGSgZASfmrdN5XFMTttB69CfAfUoer4TTBRkFRHUdYzd77ab",
+    "resolvedPyth": 58.560001,
+    "hidden": true
   },
   {
     "marketId": 55045845565023,
@@ -258,7 +303,11 @@
     "createdAt": "2026-12-05T04:14:34.998Z",
     "seedPriceBps": 4773,
     "createSig": "654KNRH3zPVuXDcEnP14jf9m1hQzQiji1pqMKua4iznbZhY4jgsrqYvuCAjxC9ojsVSuH6xQgdy78DvXzZrALzQe",
-    "hidden": true
+    "hidden": true,
+    "resolved": true,
+    "winningSide": "no",
+    "resolveSig": "psb771ghkct38sKBQN8FiEuLGRyKKZ8fNze9RM2vphJnP1P2hLqBnY7Nrwm4z8tWK5oAd42sx9Ebt6JAQ3EChLK",
+    "resolvedPyth": 58.560001
   },
   {
     "marketId": 45380498290409,
@@ -267,7 +316,12 @@
     "name": "SOL ≥ $61 at 2026-12-06",
     "createdAt": "2026-12-05T04:23:07.198Z",
     "seedPriceBps": 650,
-    "createSig": "257T2FZsYfThEEATAVoBXMrifv5Rdp4Jf9evpXjfkQxhAqi4vakwyFvZaVzErcopZgpFFZowjehvD2YUczGufPaZ"
+    "createSig": "257T2FZsYfThEEATAVoBXMrifv5Rdp4Jf9evpXjfkQxhAqi4vakwyFvZaVzErcopZgpFFZowjehvD2YUczGufPaZ",
+    "resolved": true,
+    "winningSide": "no",
+    "resolveSig": "4mAUFf9Nq7Vww4UmtsVtaskSD4GkJxYzJKf55uFgFB9TmX82ZQ4uRKU5TiEg3fxtCXxk4qyfwufFxQ1Zww3Cbpxz",
+    "resolvedPyth": 58.560001,
+    "hidden": true
   },
   {
     "marketId": 36841518748960,
@@ -287,7 +341,11 @@
     "createdAt": "2026-12-05T04:14:36.957Z",
     "seedPriceBps": 5365,
     "createSig": "2WsoKdxfGubvLeZ9TpmBFuLkt6XDo181wE1CYRiNeR2o7F8Mpeb94B95Zy4Q1HY9jadytVrDuYGo2HjVFwjyoNMY",
-    "hidden": true
+    "hidden": true,
+    "resolved": true,
+    "winningSide": "yes",
+    "resolveSig": "3hc5H5QXW4eehSFivJ4an9ijWj5QCyn2Yvs2cihFHaELXZ7eudduv2DDdPmeF7gBnCAt1VZLC5MvzbaTBj7XL2yP",
+    "resolvedPyth": 58.560001
   },
   {
     "marketId": 25352062132561,
@@ -312,7 +370,11 @@
     "createdAt": "2026-12-05T04:23:05.577Z",
     "seedPriceBps": 9500,
     "createSig": "4egszbCT1aiuU2RrUMEYhHQy543kzUUvJU52HcmUGMBUaH2SY2YtDQjAYVPfzEWLWYb8WchRMrHYQ1zX7htXFzAC",
-    "hidden": true
+    "hidden": true,
+    "resolved": true,
+    "winningSide": "yes",
+    "resolveSig": "4QtcKQV4RzaK6fe48YPpfXuTLAW3penWod1RK8ReRVmM75UN6nJKQUwTmyegdoBagfXmv8q2BvQq9WVAYVVGpF4N",
+    "resolvedPyth": 58.560001
   },
   {
     "marketId": 18655489675094,
@@ -332,7 +394,12 @@
     "name": "SOL ≥ $54 at 2026-12-06",
     "createdAt": "2026-12-05T04:23:02.131Z",
     "seedPriceBps": 8584,
-    "createSig": "cKFsNbRyd8PCUApqy8Rc9gJUpiZLyaLhnJkH56YsVeCJiWM2CVo58ihZZc9xS7GeK7BWs91epLTs3gYC3ENa6HN"
+    "createSig": "cKFsNbRyd8PCUApqy8Rc9gJUpiZLyaLhnJkH56YsVeCJiWM2CVo58ihZZc9xS7GeK7BWs91epLTs3gYC3ENa6HN",
+    "resolved": true,
+    "winningSide": "yes",
+    "resolveSig": "XpzNnR1NaQQuJA1t9rG8eWxpfxQ3huCoipTgZJCx2QkVdHvXuPjTu9aQbDZv7q2iB5c7H5Jeu4fmpPVg5rCEnuF",
+    "resolvedPyth": 58.560001,
+    "hidden": true
   },
   {
     "marketId": 10114855008854,
@@ -364,6 +431,10 @@
     "createdAt": "2026-12-05T04:14:31.374Z",
     "seedPriceBps": 5119,
     "createSig": "3NEBe6RDhQQWAgVC38EWUUrB1UspCYEqoxGpv5eNEQToTdvewHQVqZStwcLHAKezbxrEZuK3dR8Lw336W7drgj38",
-    "hidden": true
+    "hidden": true,
+    "resolved": true,
+    "winningSide": "yes",
+    "resolveSig": "3MuEz7PvXS5bMcJYuWTS7SgMgEAhQy9SLarR6Qq4edyf9cticYKjJQiGS5MnXdSJoxqjRT9THxtGJpucewVdN1E7",
+    "resolvedPyth": 58.560001
   }
 ]
