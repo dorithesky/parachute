@@ -4,7 +4,7 @@
     python3 scripts/assemble_video.py build-video/v3 app/public/demo.mp4
 
 Each scene is cut to the length of its narration line, upscaled to 1080p and
-delivered at 60 fps (the capture is ~25 fps). Captions are an ASS track burned
+delivered at 30 fps (the capture is ~25 fps). Captions are an ASS track burned
 in the final pass, so the video is readable with the sound off — which is how
 most judges will watch it.
 
@@ -139,8 +139,8 @@ def main():
         "",
         "[V4+ Styles]",
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-        "Style: Cap,DejaVu Sans,44,&H00FFFFFF,&H000000FF,&H00101010,&H00000000,0,0,0,0,100,100,0,0,3,14,0,2,90,90,54,1",
-        "Style: Fine,DejaVu Sans,22,&H008B97AB,&H000000FF,&H00101010,&H00000000,0,0,0,0,100,100,0,0,3,8,0,2,90,90,26,1",
+        "Style: Cap,Liberation Sans,44,&H00FFFFFF,&H000000FF,&H00101010,&H00000000,0,0,0,0,100,100,0,0,3,14,0,2,90,90,54,1",
+        "Style: Fine,Liberation Sans,22,&H008B97AB,&H000000FF,&H00101010,&H00000000,0,0,0,0,100,100,0,0,3,8,0,2,90,90,26,1",
         "",
         "[Events]",
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
@@ -162,11 +162,44 @@ def main():
     end = total
     ass.append(
         f"Dialogue: 1,{ass_time(end - 1.4)},{ass_time(end)},Fine,,0,0,0,,"
-        "captured at ~25 fps · delivered at 60 fps · devnet play money"
+        "captured at ~25 fps · delivered at 30 fps · devnet play money"
     )
     ass_path = os.path.join(work, "captions.ass")
     with open(ass_path, "w") as f:
         f.write("\n".join(ass) + "\n")
+
+    # Encoding the whole 1080p timeline in one pass needs more RAM than this
+    # box has (the ass filter + x264 lookahead get killed around 60s). CHUNK=1
+    # burns the same caption track scene by scene and concatenates the results,
+    # which is the same picture with a bounded working set.
+    if os.environ.get("CHUNK") == "1":
+        capdir = os.path.join(work, "cap")
+        os.makedirs(capdir, exist_ok=True)
+        parts = []
+        for sc in scene_times:
+            key, dur, start = sc["key"], sc["dur"], sc["start"]
+            src_mp4 = os.path.join(work, f"{key}.mp4")
+            out_mp4 = os.path.join(capdir, f"{key}.mp4")
+            run([
+                FFMPEG, "-y", "-threads", "2", "-i", src_mp4,
+                "-vf",
+                f"setpts=PTS+{start:.3f}/TB,ass={ass_path},setpts=PTS-STARTPTS,fps=30",
+                "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+                "-pix_fmt", "yuv420p", "-threads", "2", out_mp4,
+            ])
+            parts.append(out_mp4)
+        with open(os.path.join(work, "cap.txt"), "w") as f:
+            for p2 in parts:
+                f.write(f"file '{os.path.abspath(p2)}'\n")
+        run([FFMPEG, "-y", "-f", "concat", "-safe", "0", "-i", os.path.join(work, "cap.txt"),
+             "-c", "copy", os.path.join(work, "video-cap.mp4")])
+        run([FFMPEG, "-y", "-i", os.path.join(work, "video-cap.mp4"), "-i", os.path.join(work, "audio.wav"),
+             "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", "-shortest", out])
+        size = os.path.getsize(out) / 1e6
+        print(f"wrote {out} — {total:.1f}s, {size:.1f} MB (chunked captions)")
+        json.dump({"seconds": round(total, 2), "bytes": os.path.getsize(out), "scenes": scene_times},
+                  open(os.path.join(work, "timeline.json"), "w"), indent=1)
+        return
 
     if os.environ.get("SKIP_FINAL") == "1":
         print(f"built scenes, concat and captions ({total:.1f}s) — final encode skipped")

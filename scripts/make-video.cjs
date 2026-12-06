@@ -26,11 +26,21 @@ const scenes = [
     async run(page, hold) {
       await page.goto(BASE, { waitUntil: "domcontentloaded" });
       await page.waitForSelector(".opt", { timeout: 60000 });
-      await page.waitForTimeout(1800);
-      await hold(3000);
-      await page.evaluate(() => window.scrollBy({ top: 210, behavior: "smooth" }));
+      await page.waitForTimeout(2200);
+      await hold(3200);
+      // The hero's button, then the sliders it leads to.
+      await page.locator(".cta-primary").click().catch(() => {});
       await hold(2600);
-      await page.evaluate(() => window.scrollBy({ top: 260, behavior: "smooth" }));
+      await page.evaluate(() => window.scrollBy({ top: -240, behavior: "smooth" }));
+      await hold(500);
+      const lev = page.locator('.slider[aria-label="Leverage"]');
+      if (await lev.count()) {
+        await lev.fill("16").catch(() => {});
+        await hold(1600);
+        await lev.fill("10").catch(() => {});
+      }
+      await hold(2200);
+      await page.evaluate(() => window.scrollBy({ top: 420, behavior: "smooth" }));
       await hold(2400);
     },
   },
@@ -39,15 +49,15 @@ const scenes = [
     async run(page, hold) {
       await page.goto(`${BASE}?preset=wick-1204`, { waitUntil: "domcontentloaded" });
       await page.waitForSelector("text=52.10", { timeout: 60000 });
-      await hold(2600);
+      await hold(3600);
       const box = await page.locator(".modal").boundingBox();
       if (box) {
         await page.mouse.move(box.x + box.width * 0.32, box.y + box.height * 0.55, { steps: 24 });
         await page.mouse.move(box.x + box.width * 0.42, box.y + box.height * 0.62, { steps: 24 });
       }
-      await hold(2600);
+      await hold(3600);
       await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.4, { steps: 20 });
-      await hold(2000);
+      await hold(6200);
     },
   },
   {
@@ -55,35 +65,42 @@ const scenes = [
     async run(page, hold) {
       await page.goto(`${BASE}?m=119112909655768`, { waitUntil: "domcontentloaded" });
       await page.waitForSelector(".opt", { timeout: 60000 });
-      await page.waitForTimeout(1200);
-      await page.locator('[data-tour="cover"]').scrollIntoViewIfNeeded();
-      await hold(2200);
-      const expiry = page.getByRole("button", { name: /^Expiry$/ }).first();
+      await page.waitForTimeout(1500);
+      await page.locator('[data-tour="payoff"]').scrollIntoViewIfNeeded();
+      await hold(3000);
+      const expiry = page.getByRole("tab", { name: /^Expiry$/ }).first();
       if (await expiry.count()) {
         await expiry.click().catch(() => {});
-        await hold(1600);
+        await hold(2400);
       }
-      const touch = page.getByRole("button", { name: /^Touch$/ }).first();
+      const touch = page.getByRole("tab", { name: /^Touch$/ }).first();
       if (await touch.count()) {
         await touch.click().catch(() => {});
-        await hold(2200);
+        await hold(3600);
       }
-      await page.evaluate(() => window.scrollBy(0, 260));
-      await hold(2200);
+      const pb = await page.locator('[data-tour="payoff"] svg').boundingBox();
+      if (pb) {
+        await page.mouse.move(pb.x + pb.width * 0.3, pb.y + pb.height * 0.45, { steps: 18 });
+        await page.mouse.move(pb.x + pb.width * 0.42, pb.y + pb.height * 0.5, { steps: 18 });
+      }
+      await hold(7200);
     },
   },
   {
     id: "03-rail",
     async run(page, hold) {
       await page.goto(BASE, { waitUntil: "domcontentloaded" });
-      await page.waitForSelector('[data-tour="rail"]', { timeout: 60000 });
+      await page.waitForSelector(".card.pos", { timeout: 60000 });
       await page.waitForTimeout(2500);
-      await page.locator('[data-tour="rail"]').scrollIntoViewIfNeeded();
-      await hold(2400);
-      const card = page.locator('[data-tour="rail"] button, [data-tour="rail"] a').first();
+      // The trader rail lives in a fold now: open it, then open a trader.
+      const fold = page.locator("details.fold").first();
+      await fold.scrollIntoViewIfNeeded();
+      await fold.locator("summary").click().catch(() => {});
+      await hold(2200);
+      const card = fold.locator(".rail-card").first();
       if (await card.count()) await card.click().catch(() => {});
       await hold(3000);
-      await page.evaluate(() => window.scrollBy(0, 220));
+      await page.evaluate(() => window.scrollBy(0, -160));
       await hold(2200);
     },
   },
@@ -94,13 +111,12 @@ const scenes = [
       await page.waitForSelector(".opt", { timeout: 60000 });
       await page.waitForTimeout(1500);
       await page.locator('[data-tour="cover"]').scrollIntoViewIfNeeded();
-      await hold(2000);
-      const buy = page.getByRole("button", { name: /Buy cover|Buy the cover|Cover this/i }).first();
+      await hold(2600);
+      const buy = page.locator(".buy").first();
       if (await buy.count()) await buy.click().catch(() => {});
-      await page.waitForTimeout(1500);
-      await hold(3200);
-      const sim = page.getByRole("button", { name: /Quote|Simulate/i }).first();
-      if (await sim.count()) await sim.click().catch(() => {});
+      await page.waitForTimeout(2200);
+      await hold(4200);
+      await page.screenshot({ path: path.join(OUT, "04-stepper.png") }).catch(() => {});
       await hold(3000);
     },
   },
@@ -108,10 +124,10 @@ const scenes = [
     id: "05-invariant",
     async run(page, hold) {
       await page.goto(BASE, { waitUntil: "domcontentloaded" });
-      await page.waitForSelector(".inv", { timeout: 60000 });
+      await page.waitForSelector(".brand-inv", { timeout: 60000 });
       await page.waitForTimeout(2000);
       await hold(2200);
-      await page.locator(".inv").click().catch(() => {});
+      await page.locator(".brand-inv").click().catch(() => {});
       await page.waitForTimeout(900);
       await hold(3800);
       await page.evaluate(() => window.scrollBy(0, 180));
@@ -124,11 +140,11 @@ const scenes = [
       await page.goto(`${BASE}?p=why`, { waitUntil: "domcontentloaded" });
       await page.waitForSelector('[role="tab"]', { timeout: 60000 });
       await page.waitForTimeout(1500);
-      await hold(2600);
+      await hold(3400);
       await page.getByRole("tab", { name: /No maker/ }).click().catch(() => {});
-      await hold(2800);
+      await hold(3600);
       await page.getByRole("tab", { name: /\$1 returns/ }).click().catch(() => {});
-      await hold(2800);
+      await hold(5600);
     },
   },
   {
@@ -137,11 +153,11 @@ const scenes = [
       await page.goto(`${BASE}?p=proof`, { waitUntil: "domcontentloaded" });
       await page.waitForSelector("text=Every number here is a transaction", { timeout: 60000 });
       await page.waitForTimeout(1200);
-      await hold(2400);
+      await hold(3200);
       await page.evaluate(() => window.scrollBy(0, 420));
-      await hold(2200);
+      await hold(3200);
       await page.getByRole("tab", { name: /settlements/ }).click().catch(() => {});
-      await hold(2600);
+      await hold(5000);
     },
   },
   {
