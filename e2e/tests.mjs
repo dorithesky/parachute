@@ -260,15 +260,22 @@ test("12 · payoff: price ticks, a scrub readout, and a strike you can drag", as
   const chip = await page.locator(".payoff-chip").innerText();
   assert.match(chip, /no cover/, "the readout chip shows the unprotected number");
   assert.match(chip, /with cover/, "and the protected number");
+  // The grip moves while the curve tweens; hover waits for it to settle. Drag
+  // to one edge, and if that was already the edge, to the other.
+  await page.waitForTimeout(900);
   const before = await page.locator(".strike-grip").getAttribute("aria-valuetext");
-  const grip = await page.locator(".strike-grip").boundingBox();
-  await page.mouse.move(grip.x + grip.width / 2, grip.y + 40);
-  await page.mouse.down();
-  await page.mouse.move(svg.x + svg.width * 0.7, grip.y + 40, { steps: 12 });
-  await page.waitForTimeout(150);
-  await page.mouse.up();
-  await page.waitForTimeout(600);
-  const after = await page.locator(".strike-grip").getAttribute("aria-valuetext");
+  const dragTo = async (fx) => {
+    const grip = await page.locator(".strike-grip").boundingBox();
+    await page.locator(".strike-grip").hover();
+    await page.mouse.down();
+    await page.mouse.move(svg.x + svg.width * fx, grip.y + 40, { steps: 14 });
+    await page.waitForTimeout(200);
+    await page.mouse.up();
+    await page.waitForTimeout(700);
+    return page.locator(".strike-grip").getAttribute("aria-valuetext");
+  };
+  let after = await dragTo(0.1);
+  if (after === before) after = await dragTo(0.9);
   assert.notEqual(after, before, "dragging the strike line switches markets");
   await ctx.close();
 });
