@@ -283,5 +283,24 @@
     "observed": null,
     "resolveSig": "3AYDQphJVGJtACmYdmv6YMQq2eR9xW7iHB9RyLiYWMS4m4sBhNcTuukYrV6k591hN5TKPB1GY8kW1iNEkoabBj8v",
     "payoutSig": "4FtuKRiaYhxZ9HunaHWzEcJ7wCzZaufrzURuNeYCwjr9oSphpKzNBAATfEu6SYEjC1MpbW4LStrKuf1rJzdk4h9n"
+  },
+  {
+    "at": "2026-12-07T21:35:07.342Z",
+    "marketId": 119112909655768,
+    "strike": 55.7,
+    "pythSolUsd": 59.55990705,
+    "pythAccount": "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
+    "winningSide": "no",
+    "rule": "touch-below",
+    "ruleText": "YES if Coinbase 1m low <= strike any minute between windowStart and endTs",
+    "evidence": "rule=touch-below strike=55.7 min=55.80 at=2026-12-05T23:02:00Z src=coinbase-1m samples=2871",
+    "observed": {
+      "value": 55.8,
+      "at": "2026-12-05T23:02:00Z",
+      "samples": 2871,
+      "query": "https://api.exchange.coinbase.com/products/SOL-USD/candles?granularity=60&start=2026-12-05T21:02:18Z&end=2026-12-07T21:02:19Z"
+    },
+    "resolveSig": "3MFF9NeYXvS4ZYvxQ5i6XxdwXA8tsRKPnwbv5rcLTs9VoPJbZCUSgGiw65gAhRowBf3xAq9hogi4ZXw39zGsCG33",
+    "payoutSig": "5L5dsQyMZJxb5vBAPSJSA86ffXpHGqU3DQQKKVmfnBXBPystkogRmbsZpZ2sgbKJskEuQRrg6ZYi2nTeWYRqQrKz"
   }
 ]

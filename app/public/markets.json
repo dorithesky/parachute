@@ -24,7 +24,7 @@
     "winningSide": "yes",
     "resolveSig": "f1hHvzmMZZ5cT1ZRfPK5RKUiKmSiG6kis74gNKDnhHeK3VA8TqKUT3eh3pDUMhSTfio2Hym6iuPWFTd7Fj2n4bM",
     "resolvedPyth": 58.560001,
-    "recoveryTries": 1
+    "recoveryTries": 2
   },
   {
     "marketId": 248894336246456,
@@ -60,7 +60,7 @@
     "resolveSig": "3sPbdQyoDnDPjwGmFaKJCkFw89joaCtSzUbkRi47eN4pQbKDbgtfcMmxHtegu3ckKG9h9puHaUfbNayCVcMsbvgG",
     "resolvedPyth": 58.560001,
     "hidden": true,
-    "recoveryTries": 1
+    "recoveryTries": 2
   },
   {
     "marketId": 232144584552544,
@@ -75,7 +75,7 @@
     "winningSide": "no",
     "resolveSig": "2gmFXVFBWCL7pUQoxdUEFoXuy547TXP5UTepXQKMCFxWoDdgFySABSomecdV16DcYVjR6zJAuJHaxGCUJ9xsnpLQ",
     "resolvedPyth": 58.560001,
-    "recoveryTries": 1
+    "recoveryTries": 2
   },
   {
     "marketId": 225180851716993,
@@ -129,7 +129,7 @@
     "resolveSig": "67YTMy9FiCm83H3U67jsmPHPHWrGzsvWFSy1ZKmsQu8hJnZUcicfJCdT5UH6FXWk2cpbjQycdv1bPNmbtrJxNawP",
     "resolvedPyth": 58.560001,
     "hidden": true,
-    "recoveryTries": 1
+    "recoveryTries": 2
   },
   {
     "marketId": 182816668276577,
@@ -188,7 +188,7 @@
     "winningSide": "yes",
     "resolveSig": "4bq2dgYTWpdR35QBwivKygUfLRiYqpmQJZ41NDTVn3MthZXVPDV5CY26AzFUhhdYUeE8nWZMGP7J21TJRoyEcU37",
     "resolvedPyth": 58.560001,
-    "recoveryTries": 1
+    "recoveryTries": 2
   },
   {
     "marketId": 127340463409802,
@@ -217,6 +217,17 @@
       "terminalProb": 0.3779,
       "sigma": 0.66,
       "v": "touch-model/1"
+    },
+    "hidden": true,
+    "resolved": true,
+    "winningSide": "no",
+    "resolveSig": "3MFF9NeYXvS4ZYvxQ5i6XxdwXA8tsRKPnwbv5rcLTs9VoPJbZCUSgGiw65gAhRowBf3xAq9hogi4ZXw39zGsCG33",
+    "resolvedPyth": 59.55990705,
+    "touchEvidence": {
+      "observed": 55.8,
+      "at": "2026-12-05T23:02:00Z",
+      "samples": 2871,
+      "query": "https://api.exchange.coinbase.com/products/SOL-USD/candles?granularity=60&start=2026-12-05T21:02:18Z&end=2026-12-07T21:02:19Z"
     }
   },
   {
@@ -232,7 +243,7 @@
     "winningSide": "no",
     "resolveSig": "2S9AEj3X8LoP1sNUmMMSPDGUdKEuhsnUkzNbyAh44RUx7Th7nFcsQzgC7L5HdzqHrnMdMDdsik9b5Fp1VCWawFCw",
     "resolvedPyth": 58.560001,
-    "recoveryTries": 1
+    "recoveryTries": 2
   },
   {
     "marketId": 106167465162591,
@@ -247,7 +258,7 @@
     "resolveSig": "2saLS2XcXfVPtLtUbqhSTh6aL8Wzv3jLGwwxYD7jC9We62WLjfMjWuYXNANQNmAzdX7dAvHsr7dWsNysyVsKdwe8",
     "resolvedPyth": 58.560001,
     "hidden": true,
-    "recoveryTries": 1
+    "recoveryTries": 2
   },
   {
     "marketId": 90754664817786,
@@ -262,7 +273,7 @@
     "winningSide": "yes",
     "resolveSig": "5ftmXTQkyLPpbepQRN3knF1gZwGM3sRRnb3gu32BNhUZ2hnWQncX9h6TaEfEXjVvSzVXwvsUnDyBdxZ2aXURvPdc",
     "resolvedPyth": 58.560001,
-    "recoveryTries": 1
+    "recoveryTries": 2
   },
   {
     "marketId": 79392707294878,
@@ -277,7 +288,7 @@
     "resolveSig": "4N8Cn8bUYJ3sEdjGQDejd2PXZdE5jW7tAwgeju9T96kxtbzCtiCqWxV9N58x1ywbzqpsb3rPZkqkdKSJb311dbUA",
     "resolvedPyth": 58.560001,
     "hidden": true,
-    "recoveryTries": 1
+    "recoveryTries": 2
   },
   {
     "marketId": 66882324719691,
@@ -292,7 +303,7 @@
     "resolveSig": "3hKkqz2JMeYEnPGoaUJ41YECx6ADR3QmNjX7hSivHGSgZASfmrdN5XFMTttB69CfAfUoer4TTBRkFRHUdYzd77ab",
     "resolvedPyth": 58.560001,
     "hidden": true,
-    "recoveryTries": 1
+    "recoveryTries": 2
   },
   {
     "marketId": 55045845565023,
@@ -308,7 +319,8 @@
     "winningSide": "yes",
     "resolveSig": "JeLhRy7p4hqTpRoMnYntgzBM8vuzsScyd568v17GjHiEhVSR5UAUxGw4AcVHnt5Uovp19arKhenPtJCAUEdBir2",
     "resolvedPyth": 62.0758395,
-    "hidden": true
+    "hidden": true,
+    "recoveryTries": 2
   },
   {
     "marketId": 48284405132572,
@@ -323,7 +335,7 @@
     "winningSide": "no",
     "resolveSig": "psb771ghkct38sKBQN8FiEuLGRyKKZ8fNze9RM2vphJnP1P2hLqBnY7Nrwm4z8tWK5oAd42sx9Ebt6JAQ3EChLK",
     "resolvedPyth": 58.560001,
-    "recoveryTries": 1
+    "recoveryTries": 2
   },
   {
     "marketId": 45380498290409,
@@ -338,7 +350,7 @@
     "resolveSig": "4mAUFf9Nq7Vww4UmtsVtaskSD4GkJxYzJKf55uFgFB9TmX82ZQ4uRKU5TiEg3fxtCXxk4qyfwufFxQ1Zww3Cbpxz",
     "resolvedPyth": 58.560001,
     "hidden": true,
-    "recoveryTries": 1
+    "recoveryTries": 2
   },
   {
     "marketId": 36841518748960,
@@ -363,7 +375,7 @@
     "winningSide": "yes",
     "resolveSig": "3hc5H5QXW4eehSFivJ4an9ijWj5QCyn2Yvs2cihFHaELXZ7eudduv2DDdPmeF7gBnCAt1VZLC5MvzbaTBj7XL2yP",
     "resolvedPyth": 58.560001,
-    "recoveryTries": 1
+    "recoveryTries": 2
   },
   {
     "marketId": 25352062132561,
@@ -393,7 +405,7 @@
     "winningSide": "yes",
     "resolveSig": "4QtcKQV4RzaK6fe48YPpfXuTLAW3penWod1RK8ReRVmM75UN6nJKQUwTmyegdoBagfXmv8q2BvQq9WVAYVVGpF4N",
     "resolvedPyth": 58.560001,
-    "recoveryTries": 1
+    "recoveryTries": 2
   },
   {
     "marketId": 18655489675094,
@@ -409,7 +421,8 @@
     "winningSide": "yes",
     "resolveSig": "3AYDQphJVGJtACmYdmv6YMQq2eR9xW7iHB9RyLiYWMS4m4sBhNcTuukYrV6k591hN5TKPB1GY8kW1iNEkoabBj8v",
     "resolvedPyth": 62.0758395,
-    "hidden": true
+    "hidden": true,
+    "recoveryTries": 2
   },
   {
     "marketId": 12784157436597,
@@ -424,7 +437,7 @@
     "resolveSig": "XpzNnR1NaQQuJA1t9rG8eWxpfxQ3huCoipTgZJCx2QkVdHvXuPjTu9aQbDZv7q2iB5c7H5Jeu4fmpPVg5rCEnuF",
     "resolvedPyth": 58.560001,
     "hidden": true,
-    "recoveryTries": 1
+    "recoveryTries": 2
   },
   {
     "marketId": 10114855008854,
@@ -461,6 +474,6 @@
     "winningSide": "yes",
     "resolveSig": "3MuEz7PvXS5bMcJYuWTS7SgMgEAhQy9SLarR6Qq4edyf9cticYKjJQiGS5MnXdSJoxqjRT9THxtGJpucewVdN1E7",
     "resolvedPyth": 58.560001,
-    "recoveryTries": 1
+    "recoveryTries": 2
   }
 ]

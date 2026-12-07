@@ -251,12 +251,17 @@ main().catch((e) => {
  * costs 5,000 lamports and makes the settlement re-checkable from the tx alone.
  */
 async function resolveWithMemo(pm, kp, pda, side, memo) {
-  const { ComputeBudgetProgram } = require("@solana/web3.js");
-  const { createMemoInstruction } = require("@solana/spl-token");
+  const { ComputeBudgetProgram, PublicKey, TransactionInstruction } = require("@solana/web3.js");
+  const MEMO_PROGRAM_ID = new PublicKey("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr");
+  const memoIx = new TransactionInstruction({
+    programId: MEMO_PROGRAM_ID,
+    keys: [{ pubkey: kp.publicKey, isSigner: true, isWritable: false }],
+    data: Buffer.from(memo, "utf8"),
+  });
   const ix = await pm.ix.resolveMarket({ signer: kp.publicKey, market: pda, side });
   return pm.sendIxs([
     ComputeBudgetProgram.setComputeUnitLimit({ units: 200_000 }),
-    createMemoInstruction(memo, [kp.publicKey]),
+    memoIx,
     ix,
   ]);
 }

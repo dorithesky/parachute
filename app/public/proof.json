@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-07T06:38:59.194Z",
+  "generatedAt": "2026-12-07T21:35:22.975Z",
   "cluster": "devnet",
   "program": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
   "collateral": "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
   "headline": {
-    "markets": 11,
-    "live": 11,
-    "settled": 21,
-    "settledMarkets": 23,
+    "markets": 10,
+    "live": 10,
+    "settled": 22,
+    "settledMarkets": 24,
     "claims": 8,
     "swaps": 11,
     "uniqueWallets": 3,
@@ -180,9 +180,9 @@
       "createdAt": "2026-12-05T21:02:18.000Z",
       "createSig": "5JdZGMu8JESAS1t1nRWMLCFrVz6JFj9RMuTvRmsaB4XCsUcztHhQWr3GzdBc1J81n3j8ze18bSdJh1ohoGHXTf5U",
       "createTx": "https://solscan.io/tx/5JdZGMu8JESAS1t1nRWMLCFrVz6JFj9RMuTvRmsaB4XCsUcztHhQWr3GzdBc1J81n3j8ze18bSdJh1ohoGHXTf5U?cluster=devnet",
-      "hidden": false,
-      "resolved": false,
-      "winningSide": null,
+      "hidden": true,
+      "resolved": true,
+      "winningSide": "no",
       "tier": "touch",
       "depthUsdc": 400
     },
@@ -847,6 +847,21 @@
       "withdrawSig": null,
       "withdrawTx": null,
       "memo": null
+    },
+    {
+      "at": "2026-12-07T21:35:07.342Z",
+      "marketId": 119112909655768,
+      "strike": 55.7,
+      "pythSolUsd": 59.55990705,
+      "rule": "touch-below",
+      "winningSide": "no",
+      "resolveSig": "3MFF9NeYXvS4ZYvxQ5i6XxdwXA8tsRKPnwbv5rcLTs9VoPJbZCUSgGiw65gAhRowBf3xAq9hogi4ZXw39zGsCG33",
+      "resolveTx": "https://solscan.io/tx/3MFF9NeYXvS4ZYvxQ5i6XxdwXA8tsRKPnwbv5rcLTs9VoPJbZCUSgGiw65gAhRowBf3xAq9hogi4ZXw39zGsCG33?cluster=devnet",
+      "payoutSig": "5L5dsQyMZJxb5vBAPSJSA86ffXpHGqU3DQQKKVmfnBXBPystkogRmbsZpZ2sgbKJskEuQRrg6ZYi2nTeWYRqQrKz",
+      "payoutTx": "https://solscan.io/tx/5L5dsQyMZJxb5vBAPSJSA86ffXpHGqU3DQQKKVmfnBXBPystkogRmbsZpZ2sgbKJskEuQRrg6ZYi2nTeWYRqQrKz?cluster=devnet",
+      "withdrawSig": null,
+      "withdrawTx": null,
+      "memo": null
     }
   ],
   "covers": [
@@ -882,27 +897,15 @@
     }
   ],
   "invariants": {
-    "checkedAt": "2026-12-07T06:36:17.137Z",
-    "slot": 530374339,
-    "checked": 11,
-    "ok": 11,
-    "withSupply": 2,
-    "minRatio": 2.628346
+    "checkedAt": "2026-12-07T21:35:09.107Z",
+    "slot": 530599169,
+    "checked": 10,
+    "ok": 10,
+    "withSupply": 1,
+    "minRatio": 12.477501
   },
   "keeper": {
     "runs": [
-      {
-        "at": "2026-12-05T05:03:38.905Z",
-        "spot": 57.32306777,
-        "actions": 0,
-        "results": []
-      },
-      {
-        "at": "2026-12-05T05:04:04.106Z",
-        "spot": 57.3269425,
-        "actions": 0,
-        "results": []
-      },
       {
         "at": "2026-12-05T05:04:50.795Z",
         "spot": 57.41813341,
@@ -1152,6 +1155,38 @@
             "resolveSig": "3AYDQphJVGJtACmYdmv6YMQq2eR9xW7iHB9RyLiYWMS4m4sBhNcTuukYrV6k591hN5TKPB1GY8kW1iNEkoabBj8v",
             "residualSig": "ry8arqCTjPM2xSCdyJNZpbhFdnGfbG4KtdJo2RXEDATouFonfAidimpwzJV38kk2oWm4fRSb2BdiVb4XugaRxTr",
             "claimSig": "4FtuKRiaYhxZ9HunaHWzEcJ7wCzZaufrzURuNeYCwjr9oSphpKzNBAATfEu6SYEjC1MpbW4LStrKuf1rJzdk4h9n"
+          }
+        ]
+      },
+      {
+        "at": "2026-12-07T21:32:47.814Z",
+        "spot": 59.61987675,
+        "actions": 0,
+        "results": []
+      },
+      {
+        "at": "2026-12-07T21:35:07.356Z",
+        "spot": 59.55990705,
+        "actions": 1,
+        "results": [
+          {
+            "marketId": 119112909655768,
+            "strike": 55.7,
+            "pyth": 59.55990705,
+            "rule": "touch-below",
+            "side": "no",
+            "evidence": "rule=touch-below strike=55.7 min=55.80 at=2026-12-05T23:02:00Z src=coinbase-1m samples=2871",
+            "touch": {
+              "rule": "touch-below",
+              "triggered": false,
+              "observed": 55.8,
+              "observedAt": "2026-12-05T23:02:00Z",
+              "samples": 2871,
+              "query": "https://api.exchange.coinbase.com/products/SOL-USD/candles?granularity=60&start=2026-12-05T21:02:18Z&end=2026-12-07T21:02:19Z"
+            },
+            "resolveSig": "3MFF9NeYXvS4ZYvxQ5i6XxdwXA8tsRKPnwbv5rcLTs9VoPJbZCUSgGiw65gAhRowBf3xAq9hogi4ZXw39zGsCG33",
+            "residualSig": "3jdZrWK4qrh2rY4NfZdFYJcthibRaHwD8jHjkyf7Z5rFh3nFX7ciaZimdsVUwkNJZ49cXChFDbusbqs9MWoer3Wy",
+            "claimSig": "5L5dsQyMZJxb5vBAPSJSA86ffXpHGqU3DQQKKVmfnBXBPystkogRmbsZpZ2sgbKJskEuQRrg6ZYi2nTeWYRqQrKz"
           }
         ]
       }
