@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-06T05:11:36.803Z",
+  "generatedAt": "2026-12-07T06:38:59.194Z",
   "cluster": "devnet",
   "program": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
   "collateral": "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
   "headline": {
-    "markets": 13,
-    "live": 13,
-    "settled": 19,
-    "settledMarkets": 21,
+    "markets": 11,
+    "live": 11,
+    "settled": 21,
+    "settledMarkets": 23,
     "claims": 8,
     "swaps": 11,
     "uniqueWallets": 3,
@@ -195,9 +195,9 @@
       "createdAt": "2026-12-05T06:27:37.764Z",
       "createSig": "5zPsizPBpAJwywPksGKNrg3kRxYCCGPjsS8SkMCWjGzP8x6i8SMgHYbz3GR3hHxAoaQyJAQSVTmgVrFSDZ8tMCND",
       "createTx": "https://solscan.io/tx/5zPsizPBpAJwywPksGKNrg3kRxYCCGPjsS8SkMCWjGzP8x6i8SMgHYbz3GR3hHxAoaQyJAQSVTmgVrFSDZ8tMCND?cluster=devnet",
-      "hidden": false,
-      "resolved": false,
-      "winningSide": null,
+      "hidden": true,
+      "resolved": true,
+      "winningSide": "yes",
       "tier": "front",
       "depthUsdc": 700
     },
@@ -210,9 +210,9 @@
       "createdAt": "2026-12-05T06:07:12.161Z",
       "createSig": "3a6AkcHegEVqFYyLoGRYEFL3PXHT2ydyWXQHQGX9xZXrYmQk4zYqkBPkYrLYBz5UMSrqkzGgu4fgisJP4vxFqED1",
       "createTx": "https://solscan.io/tx/3a6AkcHegEVqFYyLoGRYEFL3PXHT2ydyWXQHQGX9xZXrYmQk4zYqkBPkYrLYBz5UMSrqkzGgu4fgisJP4vxFqED1?cluster=devnet",
-      "hidden": false,
-      "resolved": false,
-      "winningSide": null,
+      "hidden": true,
+      "resolved": true,
+      "winningSide": "yes",
       "tier": "front",
       "depthUsdc": 600
     },
@@ -817,6 +817,36 @@
       "withdrawSig": null,
       "withdrawTx": null,
       "memo": null
+    },
+    {
+      "at": "2026-12-07T06:32:44.004Z",
+      "marketId": 55045845565023,
+      "strike": 53,
+      "pythSolUsd": 62.0758395,
+      "rule": "expiry",
+      "winningSide": "yes",
+      "resolveSig": "JeLhRy7p4hqTpRoMnYntgzBM8vuzsScyd568v17GjHiEhVSR5UAUxGw4AcVHnt5Uovp19arKhenPtJCAUEdBir2",
+      "resolveTx": "https://solscan.io/tx/JeLhRy7p4hqTpRoMnYntgzBM8vuzsScyd568v17GjHiEhVSR5UAUxGw4AcVHnt5Uovp19arKhenPtJCAUEdBir2?cluster=devnet",
+      "payoutSig": "5PbVCgvBt2A57ZeSf7RmypxVAydLckSGkT7wWYk8jQL1VJh1YHoVhsqeeD1po3j4GwZyFy9chKjbrM7zfx716Nu3",
+      "payoutTx": "https://solscan.io/tx/5PbVCgvBt2A57ZeSf7RmypxVAydLckSGkT7wWYk8jQL1VJh1YHoVhsqeeD1po3j4GwZyFy9chKjbrM7zfx716Nu3?cluster=devnet",
+      "withdrawSig": null,
+      "withdrawTx": null,
+      "memo": null
+    },
+    {
+      "at": "2026-12-07T06:32:44.004Z",
+      "marketId": 18655489675094,
+      "strike": 52,
+      "pythSolUsd": 62.0758395,
+      "rule": "expiry",
+      "winningSide": "yes",
+      "resolveSig": "3AYDQphJVGJtACmYdmv6YMQq2eR9xW7iHB9RyLiYWMS4m4sBhNcTuukYrV6k591hN5TKPB1GY8kW1iNEkoabBj8v",
+      "resolveTx": "https://solscan.io/tx/3AYDQphJVGJtACmYdmv6YMQq2eR9xW7iHB9RyLiYWMS4m4sBhNcTuukYrV6k591hN5TKPB1GY8kW1iNEkoabBj8v?cluster=devnet",
+      "payoutSig": "4FtuKRiaYhxZ9HunaHWzEcJ7wCzZaufrzURuNeYCwjr9oSphpKzNBAATfEu6SYEjC1MpbW4LStrKuf1rJzdk4h9n",
+      "payoutTx": "https://solscan.io/tx/4FtuKRiaYhxZ9HunaHWzEcJ7wCzZaufrzURuNeYCwjr9oSphpKzNBAATfEu6SYEjC1MpbW4LStrKuf1rJzdk4h9n?cluster=devnet",
+      "withdrawSig": null,
+      "withdrawTx": null,
+      "memo": null
     }
   ],
   "covers": [
@@ -852,31 +882,15 @@
     }
   ],
   "invariants": {
-    "checkedAt": "2026-12-06T05:08:11.890Z",
-    "slot": 529993136,
-    "checked": 13,
-    "ok": 13,
-    "withSupply": 3,
+    "checkedAt": "2026-12-07T06:36:17.137Z",
+    "slot": 530374339,
+    "checked": 11,
+    "ok": 11,
+    "withSupply": 2,
     "minRatio": 2.628346
   },
   "keeper": {
     "runs": [
-      {
-        "at": "2026-12-05T04:53:43.963Z",
-        "spot": 56.9072575,
-        "actions": 1,
-        "results": [
-          {
-            "marketId": 211396005968974,
-            "strike": 62,
-            "pyth": 56.9072575,
-            "side": "no",
-            "resolveSig": "4a4D7j6B7iWcCQMWuErTwPgVpwz8hMvaabB6FsuaVo8JetgU8yVhu8K6ju1MwpaULBhc5VpKmCmPtvBTFVZwfg1z",
-            "residualSig": "DmwuFjmMb2EA9E45zdFWU9KNLnRjUo2t4sMATdotaWF7x2eMGS2a9s7YopgDhvaksiuSsxFsDL9sp34uStKNdR2",
-            "claimSig": "3cDL1NriZeTefcpErvth6Coa39p1Sm8FQjQpy3bg8DUW2QjNguYByUCWyD5hLbFcx2sxHoeWG9BFm4UroFwZ4D3s"
-          }
-        ]
-      },
       {
         "at": "2026-12-05T05:03:38.905Z",
         "spot": 57.32306777,
@@ -1107,6 +1121,37 @@
             "resolveSig": "3MuEz7PvXS5bMcJYuWTS7SgMgEAhQy9SLarR6Qq4edyf9cticYKjJQiGS5MnXdSJoxqjRT9THxtGJpucewVdN1E7",
             "residualSig": "2tWvQkMXGB5KSkJKoztGfu4Mfva5jfQaAFU13rSG9ixGnUeGgJz1ADDDfUYHGXb1jdvrFuC4xtsNteLYgYPbQdAz",
             "claimSig": "ydCnSkAyqCZjtQGLAUN8PvdqURheLzBkese7XSrbTbWGn1aw9FZrJuwZvFtvtBizBkCz2F2AFVNMWvC4JGcSq5f"
+          }
+        ]
+      },
+      {
+        "at": "2026-12-07T06:32:44.021Z",
+        "spot": 62.0758395,
+        "actions": 2,
+        "results": [
+          {
+            "marketId": 55045845565023,
+            "strike": 53,
+            "pyth": 62.0758395,
+            "rule": "expiry",
+            "side": "yes",
+            "evidence": null,
+            "touch": null,
+            "resolveSig": "JeLhRy7p4hqTpRoMnYntgzBM8vuzsScyd568v17GjHiEhVSR5UAUxGw4AcVHnt5Uovp19arKhenPtJCAUEdBir2",
+            "residualSig": "4PzcaudtbSbrPACCALN5154XUGvETNU7A42KbnmocvNWDnLcj7B5F7TQ9iihNbJcC9YxRZ8KexrHpEbaEtsWASDK",
+            "claimSig": "5PbVCgvBt2A57ZeSf7RmypxVAydLckSGkT7wWYk8jQL1VJh1YHoVhsqeeD1po3j4GwZyFy9chKjbrM7zfx716Nu3"
+          },
+          {
+            "marketId": 18655489675094,
+            "strike": 52,
+            "pyth": 62.0758395,
+            "rule": "expiry",
+            "side": "yes",
+            "evidence": null,
+            "touch": null,
+            "resolveSig": "3AYDQphJVGJtACmYdmv6YMQq2eR9xW7iHB9RyLiYWMS4m4sBhNcTuukYrV6k591hN5TKPB1GY8kW1iNEkoabBj8v",
+            "residualSig": "ry8arqCTjPM2xSCdyJNZpbhFdnGfbG4KtdJo2RXEDATouFonfAidimpwzJV38kk2oWm4fRSb2BdiVb4XugaRxTr",
+            "claimSig": "4FtuKRiaYhxZ9HunaHWzEcJ7wCzZaufrzURuNeYCwjr9oSphpKzNBAATfEu6SYEjC1MpbW4LStrKuf1rJzdk4h9n"
           }
         ]
       }

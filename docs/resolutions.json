@@ -255,5 +255,33 @@
     "observed": null,
     "resolveSig": "3MuEz7PvXS5bMcJYuWTS7SgMgEAhQy9SLarR6Qq4edyf9cticYKjJQiGS5MnXdSJoxqjRT9THxtGJpucewVdN1E7",
     "payoutSig": "ydCnSkAyqCZjtQGLAUN8PvdqURheLzBkese7XSrbTbWGn1aw9FZrJuwZvFtvtBizBkCz2F2AFVNMWvC4JGcSq5f"
+  },
+  {
+    "at": "2026-12-07T06:32:44.004Z",
+    "marketId": 55045845565023,
+    "strike": 53,
+    "pythSolUsd": 62.0758395,
+    "pythAccount": "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
+    "winningSide": "yes",
+    "rule": "expiry",
+    "ruleText": "SOL/USD (Pyth) < strike -> NO, else YES",
+    "evidence": null,
+    "observed": null,
+    "resolveSig": "JeLhRy7p4hqTpRoMnYntgzBM8vuzsScyd568v17GjHiEhVSR5UAUxGw4AcVHnt5Uovp19arKhenPtJCAUEdBir2",
+    "payoutSig": "5PbVCgvBt2A57ZeSf7RmypxVAydLckSGkT7wWYk8jQL1VJh1YHoVhsqeeD1po3j4GwZyFy9chKjbrM7zfx716Nu3"
+  },
+  {
+    "at": "2026-12-07T06:32:44.004Z",
+    "marketId": 18655489675094,
+    "strike": 52,
+    "pythSolUsd": 62.0758395,
+    "pythAccount": "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
+    "winningSide": "yes",
+    "rule": "expiry",
+    "ruleText": "SOL/USD (Pyth) < strike -> NO, else YES",
+    "evidence": null,
+    "observed": null,
+    "resolveSig": "3AYDQphJVGJtACmYdmv6YMQq2eR9xW7iHB9RyLiYWMS4m4sBhNcTuukYrV6k591hN5TKPB1GY8kW1iNEkoabBj8v",
+    "payoutSig": "4FtuKRiaYhxZ9HunaHWzEcJ7wCzZaufrzURuNeYCwjr9oSphpKzNBAATfEu6SYEjC1MpbW4LStrKuf1rJzdk4h9n"
   }
 ]
