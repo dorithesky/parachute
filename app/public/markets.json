@@ -228,7 +228,8 @@
       "at": "2026-12-05T23:02:00Z",
       "samples": 2871,
       "query": "https://api.exchange.coinbase.com/products/SOL-USD/candles?granularity=60&start=2026-12-05T21:02:18Z&end=2026-12-07T21:02:19Z"
-    }
+    },
+    "recoveryTries": 2
   },
   {
     "marketId": 108062153518661,
@@ -321,6 +322,25 @@
     "resolvedPyth": 62.0758395,
     "hidden": true,
     "recoveryTries": 2
+  },
+  {
+    "marketId": 54866635542027,
+    "strike": 53.4,
+    "endTs": 1797379825,
+    "name": "TOUCH SOL <= $53.4 by 12-16 00:10Z",
+    "createdAt": "2026-12-08T00:10:25.000Z",
+    "windowStart": "2026-12-08T00:10:25.000Z",
+    "rule": "touch-below",
+    "seedPriceBps": 2983,
+    "createSig": "4ABHp9ETv9DHdzuHDUmaZYFceDXW7jzQaE3vmXd2HkXuqXioricqfA3Pua9mEm1EvzsfQ3sSA4Pvti99UqUAuRjF",
+    "tier": "touch",
+    "depthUsdc": 1000,
+    "model": {
+      "touchProb": 0.2983,
+      "terminalProb": 0.1491,
+      "sigma": 0.66,
+      "v": "touch-model/1"
+    }
   },
   {
     "marketId": 48284405132572,
