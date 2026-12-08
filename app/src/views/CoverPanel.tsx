@@ -128,7 +128,7 @@ export function CoverPanel({
 
           <div className="figs">
             <div>
-              <span>Payout if liquidated</span>
+              <span>{selected.touch ? "Payout on a touch" : "Payout if liquidated"}</span>
               <b className="good">{fmtUsd(figs.payout, 2)}</b>
             </div>
             <div>
@@ -173,9 +173,13 @@ export function CoverPanel({
           {ruleCard}
 
           <p className="fine">
-            {selected.rule === "touch-below" || selected.rule === "touch-above"
-              ? "Settles on the touch rule: pays if SOL reached the strike any minute before expiry."
-              : `Settles at expiry: pays only if SOL ends ${side === "long" ? "below" : "above"} ${fmtPrice(
+            {selected.touch
+              ? `Settles on the touch rule: if SOL touches ${fmtPrice(
+                  selected.strike,
+                )} or ${selected.barrier} at any minute before expiry, the ${
+                  selected.side.toUpperCase()
+                } token pays $1 per token.`
+              : `Settles at expiry: pays only if SOL ends ${selected.barrier} ${fmtPrice(
                   selected.strike,
                 )}.`}{" "}
             <a href={`${REPO_URL}/blob/main/docs/limits.md`}>Limits ↗</a>

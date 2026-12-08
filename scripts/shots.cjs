@@ -16,6 +16,8 @@ const { chromium } = require("playwright");
 const BASE = process.argv[2] || "https://dorithesky.github.io/parachute/";
 const OUT = path.resolve(process.argv[3] || "docs/judge-route");
 const ONLY = process.argv[4] || "all";
+// The live touch market to shoot; it changes whenever the keeper opens the next slot.
+const TOUCH = process.env.SHOT_MARKET || "54866635542027";
 
 const errors = [];
 
@@ -36,7 +38,7 @@ async function main() {
   };
 
   // 1. terminal + rule card + payoff
-  await page.goto(`${BASE}?m=119112909655768`, { waitUntil: "networkidle", timeout: 60000 }).catch((e) =>
+  await page.goto(`${BASE}?m=${TOUCH}`, { waitUntil: "networkidle", timeout: 60000 }).catch((e) =>
     errors.push(`goto: ${e.message}`),
   );
   await page.waitForTimeout(6000);
@@ -78,7 +80,7 @@ async function main() {
   const mob = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   const mp = await mob.newPage();
   mp.on("pageerror", (e) => errors.push(`mobile pageerror: ${e.message}`));
-  await mp.goto(`${BASE}?m=119112909655768`, { waitUntil: "networkidle", timeout: 60000 }).catch(() => {});
+  await mp.goto(`${BASE}?m=${TOUCH}`, { waitUntil: "networkidle", timeout: 60000 }).catch(() => {});
   await mp.waitForTimeout(6000);
   await mp.screenshot({ path: path.join(OUT, "v3-05-mobile-top.png") });
   console.log("shot v3-05-mobile-top.png");

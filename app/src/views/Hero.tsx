@@ -13,7 +13,7 @@
  * the margin") and this one ("pays $58.91 for $6.90, 0.5% inside your liq").
  */
 import type { ReactNode } from "react";
-import { MAX_PAYOUT_USD, fmtUsd, fmtPrice, maturityLabel, type CoverOption } from "../lib/cover";
+import { MAX_PAYOUT_USD, fmtUsd, fmtPrice, maturityLabel, payoffPhrase, type CoverOption } from "../lib/cover";
 import { coverageOf } from "./Coverage";
 
 export function Hero({
@@ -43,7 +43,7 @@ export function Hero({
   const premiumShown = best ? Math.max(0.01, best.premium) : 0;
   const gapAbs = best ? Math.abs(best.gapPct) : 0;
   const payoffLine = best
-    ? `pays ${fmtUsd(best.payout, 2)} if SOL ${best.side === "no" ? "ends below" : "ends above"} ${fmtPrice(best.strike)}`
+    ? `pays ${fmtUsd(best.payout, 2)} if SOL ${payoffPhrase(best)}`
     : "";
 
   return (

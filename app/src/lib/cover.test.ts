@@ -2,7 +2,8 @@
  * Cover math tests — run with `npm test` (node's built-in runner, TS stripped).
  * Twelve-plus cases: liquidation for 5x/10x/20x long and short, margin and PnL
  * floors, payout ceilings, the depth cap, impact reporting, the ladder shapes,
- * grouping and the default pick.
+ * grouping and the default pick — plus the touch-market direction: on a market
+ * whose rule pays YES when a barrier is reached, a long buys YES, never NO.
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
@@ -10,12 +11,17 @@ import {
   MAX_PAYOUT_USD,
   bestCover,
   buildOption,
+  coverDirection,
+  coverTokenSide,
   ladder,
   ladderCards,
   liqPrice,
   marginOf,
+  payoffPhrase,
   payoffSeries,
   perpPnl,
+  pickStrike,
+  ruleFitsSide,
   type OptionInput,
   type Position,
 } from "./cover.ts";
@@ -180,5 +186,89 @@ describe("the ladder", () => {
     const low = series[0];
     near(low.covered, -marginOf(long10) + o.payout - o.premium, 4);
     assert.ok(low.covered > low.naked);
+  });
+});
+
+describe("touch markets pay YES", () => {
+  const touchBelow = (strike: number, price: number, days = 8): OptionInput =>
+    market(strike, price, days, { rule: "touch-below" });
+  const short10: Position = { side: "short", entry: 57.14, size: 10, leverage: 10 };
+
+  it("a long on a touch-below market buys YES, not NO", () => {
+    const o = buildOption(long10, touchBelow(53.4, 0.2983), quoteAt(0.2983), afterFlat(0.2983))!;
+    assert.equal(o.side, "yes");
+    assert.equal(o.direction, "usdcToYes");
+    assert.equal(o.touch, true);
+    assert.equal(o.barrier, "below");
+    // Slot B (2026-12-08): 8-day touch at 29.83% YES. The NO side of the same
+    // market cost 70.17¢ per $1 — the direction bug priced the cover at the
+    // complement's price and paid in the complement's event.
+    assert.ok(o.efficiency > 0.29 && o.efficiency < 0.32, `efficiency ${o.efficiency}`);
+  });
+
+  it("the same market costs the YES price on the YES side and the NO price on the NO side", () => {
+    const m = touchBelow(53.4, 0.2983);
+    // A curve that charges each side its own price.
+    const q = (dir: string, micro: number) => ({
+      out: Math.floor(((micro / 1e6) * 0.98) / (dir === "usdcToYes" ? 0.2983 : 0.7017)) * 1e6,
+    });
+    const yes = buildOption(long10, m, q, afterFlat(0.2983))!;
+    const no = buildOption(long10, m, (dir, micro) => q("usdcToNo", micro), afterFlat(0.7017))!;
+    assert.ok(yes.efficiency < 0.32, `YES cover ${yes.efficiency}`);
+    assert.ok(no.efficiency > 0.68, `NO side ${no.efficiency}`);
+    near(yes.payout, no.payout, 2);
+  });
+
+  it("a barrier that points the other way is not a cover and is not offered", () => {
+    // touch-below pays when SOL falls — a short is not protected by it.
+    assert.equal(buildOption(short10, touchBelow(53.4, 0.3), quoteAt(0.3), afterFlat(0.3)), null);
+    // touch-above pays when SOL rises — no cover for a long.
+    assert.equal(
+      buildOption(long10, market(62, 0.35, 8, { rule: "touch-above" }), quoteAt(0.35), afterFlat(0.35)),
+      null,
+    );
+  });
+
+  it("a short on a touch-above market buys YES above the strike", () => {
+    const o = buildOption(short10, market(62, 0.35, 8, { rule: "touch-above" }), quoteAt(0.35), afterFlat(0.35))!;
+    assert.equal(o.side, "yes");
+    assert.equal(o.direction, "usdcToYes");
+    assert.equal(o.barrier, "above");
+    assert.equal(o.coversLiquidation, true);
+  });
+
+  it("the depth cap counts the reserve of the side actually bought", () => {
+    // x is the YES reserve: a touch cover buys YES, so 3% of x is its cap.
+    const o = buildOption(long10, market(53.4, 0.3, 8, { rule: "touch-below", x: 999, y: 263 }), quoteAt(0.3), afterFlat(0.3))!;
+    near(o.depthLimit, 29.97, 2);
+  });
+
+  it("side, direction and rule fit read from the rule, not the position", () => {
+    assert.equal(coverTokenSide("long", "touch-below"), "yes");
+    assert.equal(coverTokenSide("short", "touch-below"), "yes");
+    assert.equal(coverTokenSide("long", "expiry"), "no");
+    assert.equal(coverTokenSide("short", "expiry"), "yes");
+    assert.equal(coverDirection("long", "touch-above"), "usdcToYes");
+    assert.equal(coverDirection("long"), "usdcToNo");
+    assert.equal(ruleFitsSide("long", "touch-below"), true);
+    assert.equal(ruleFitsSide("long", "touch-above"), false);
+    assert.equal(ruleFitsSide("short", "touch-below"), false);
+  });
+
+  it("payoffPhrase says what the rule pays", () => {
+    const touch = buildOption(long10, touchBelow(53.4, 0.3), quoteAt(0.3), afterFlat(0.3))!;
+    assert.equal(payoffPhrase(touch), "touches $53.40 or below");
+    const expiry = buildOption(long10, market(52, 0.92), quoteAt(0.08), afterFlat(0.92))!;
+    assert.equal(payoffPhrase(expiry), "ends below $52.00");
+  });
+
+  it("pickStrike skips a barrier that points away and a market about to expire", () => {
+    const now = Date.now() / 1000;
+    const ms = [
+      { marketId: 1, strike: 52, endTs: now + 8 * 86400, name: "TOUCH above", rule: "touch-above" },
+      { marketId: 2, strike: 53, endTs: now + 2 * 86400, name: "expiry" },
+      { marketId: 3, strike: 50, endTs: now + 10, name: "dead", rule: "touch-below" },
+    ];
+    assert.equal(pickStrike(ms, 52.5, "long", { now })?.marketId, 2);
   });
 });

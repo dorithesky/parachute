@@ -53,10 +53,51 @@ export function perpPnl(p: Position, price: number): number {
   return p.side === "long" ? (price - p.entry) * p.size : (p.entry - price) * p.size;
 }
 
-/** Which side of the cover market protects the position. */
-export function coverDirection(side: Side): SwapDirection {
-  // A long gets hurt when SOL ends BELOW the strike → buy NO. A short → buy YES.
-  return side === "long" ? "usdcToNo" : "usdcToYes";
+/** True for a settlement rule that pays on a price barrier instead of a close. */
+export function isTouchRule(rule: string | undefined | null): boolean {
+  return rule === "touch-below" || rule === "touch-above";
+}
+
+/**
+ * Which token side a cover buys.
+ *
+ * A touch market pays **YES** when the barrier is reached, so both a long and a
+ * short buy YES on one — the barrier, not `buy NO`, is what makes it a cover.
+ * An expiry market pays YES when the close is at or above the strike, so a long
+ * (hurt below it) buys NO and a short buys YES.
+ *
+ * The direction used to be picked from the position side alone, which made a
+ * long buy NO on a touch market: the exact complement of the cover, paying $0 in
+ * the liquidation it was sold to protect.
+ */
+export function coverTokenSide(side: Side, rule: string | undefined | null = "expiry"): "yes" | "no" {
+  if (isTouchRule(rule)) return "yes";
+  return side === "long" ? "no" : "yes";
+}
+
+/** Which swap the cover needs. */
+export function coverDirection(side: Side, rule: string | undefined | null = "expiry"): SwapDirection {
+  return coverTokenSide(side, rule) === "no" ? "usdcToNo" : "usdcToYes";
+}
+
+/**
+ * Can this market's rule pay for this position's bad outcome at all?
+ *
+ * `touch-below` pays when SOL falls to the strike — a long's accident, not a
+ * short's. `touch-above` is the mirror. Offering the wrong barrier would be
+ * selling a cover that cannot win the event it names.
+ */
+export function ruleFitsSide(side: Side, rule: string | undefined | null = "expiry"): boolean {
+  if (rule === "touch-below") return side === "long";
+  if (rule === "touch-above") return side === "short";
+  return true;
+}
+
+/** Which way the barrier must sit relative to the liquidation price. */
+export function barrierOf(side: Side, rule: string | undefined | null = "expiry"): "below" | "above" {
+  if (rule === "touch-above") return "above";
+  if (rule === "touch-below") return "below";
+  return side === "long" ? "below" : "above";
 }
 
 export interface CoverMarketLike {
@@ -64,21 +105,33 @@ export interface CoverMarketLike {
   strike: number;
   endTs: number;
   name: string;
+  /** Settlement rule; absent means "expiry" (markets created before v3). */
+  rule?: string;
 }
 
 /**
  * Nearest strike that actually covers the liquidation: for a long the cover
  * must pay when SOL is BELOW the strike, so the strike has to sit at or above
  * the liquidation price (otherwise a gap remains). For a short, at or below.
+ * Markets whose barrier points the other way are not covers and are skipped.
  */
 export function pickStrike<T extends CoverMarketLike>(
   markets: T[],
   liq: number,
   side: Side,
+  { now = Date.now() / 1000 }: { now?: number } = {},
 ): T | null {
-  const usable = markets.filter((m) => (side === "long" ? m.strike >= liq : m.strike <= liq));
+  const usable = markets
+    .filter((m) => ruleFitsSide(side, m.rule))
+    .filter((m) => m.endTs - now > 60)
+    .filter((m) => (side === "long" ? m.strike >= liq : m.strike <= liq));
   if (usable.length === 0) return null;
-  usable.sort((a, b) => (side === "long" ? a.strike - b.strike : b.strike - a.strike));
+  usable.sort(
+    (a, b) =>
+      side === "long"
+        ? a.strike - b.strike || a.endTs - b.endTs
+        : b.strike - a.strike || a.endTs - b.endTs,
+  );
   return usable[0];
 }
 
@@ -124,8 +177,13 @@ export interface CoverOption {
   /** "expiry" unless the market settles on a price barrier. */
   rule: string;
   windowStart?: number;
+  /** Token bought: the side that pays in this market's winning event. */
   side: "no" | "yes";
   direction: SwapDirection;
+  /** True when the cover pays on a price touch rather than at the close. */
+  touch: boolean;
+  /** Which side of the strike the bad event is on. */
+  barrier: "below" | "above";
   /** YES price before / after this buy. */
   priceBefore: number;
   priceAfter: number;
@@ -178,8 +236,13 @@ export function buildOption(
   if (!(liq > 0) || !(margin > 0)) return null;
   if (m.endTs - nowSecs < 60) return null;
 
-  const side: "no" | "yes" = p.side === "long" ? "no" : "yes";
-  const direction = coverDirection(p.side);
+  const rule = m.rule ?? "expiry";
+  // A barrier that pays the other way is not a cover for this position.
+  if (!ruleFitsSide(p.side, rule)) return null;
+  const side = coverTokenSide(p.side, rule);
+  const direction = coverDirection(p.side, rule);
+  const touch = isTouchRule(rule);
+  const barrier = barrierOf(p.side, rule);
   const reserve = side === "no" ? m.y : m.x; // mUSDC on the side being bought
   const depthLimit = Math.max(0, Math.min(reserve * DEPTH_CAP_FRACTION, MAX_PREMIUM_USD));
   const targetPayout = Math.min(margin, MAX_PAYOUT_USD);
@@ -223,10 +286,12 @@ export function buildOption(
     strike: m.strike,
     endTs: m.endTs,
     name: m.name,
-    rule: m.rule ?? "expiry",
+    rule,
     windowStart: m.windowStart,
     side,
     direction,
+    touch,
+    barrier,
     priceBefore,
     priceAfter,
     impactPp: Math.abs(priceAfter - priceBefore) * 100,
@@ -282,6 +347,19 @@ export function cleanMarketName(name: string): string {
 /** The label used wherever a cover is named: maturity plus its clock time. */
 export function coverWhen(o: Pick<CoverOption, "days" | "endTs">): string {
   return `${maturityLabel(o.days)} · ${fmtExpiry(o.endTs)}`;
+}
+
+/**
+ * The event a cover pays on, in the words of the rule that settles it:
+ * "touches $53.40 or below" on a touch market, "ends below $54.50" at expiry.
+ *
+ * One sentence is reused by the hero, the cards and the stepper so the screen a
+ * visitor reads and the rule the keeper resolves never say different things.
+ */
+export function payoffPhrase(o: Pick<CoverOption, "touch" | "barrier" | "strike">): string {
+  return o.touch
+    ? `touches ${fmtPrice(o.strike)} or ${o.barrier}`
+    : `ends ${o.barrier} ${fmtPrice(o.strike)}`;
 }
 
 /** Group options by expiry, nearest first; keep the best option per shape. */

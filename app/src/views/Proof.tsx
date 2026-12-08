@@ -42,6 +42,9 @@ interface CoverBuy {
   marketId: number;
   name: string;
   rule: string;
+  /** The side actually bought on chain ("usdcToYes" = YES tokens). */
+  direction?: string | null;
+  tokenSide?: "YES" | "NO" | null;
   buyer: string;
   buyerLabel: string;
   premiumUsdc: number;
@@ -262,6 +265,7 @@ export function Proof() {
                 <span className="name">{c.name.replace(/\u0000/g, "")}</span>
                 <span className="mono small" title={c.buyer}>
                   {c.buyerLabel}
+                  {c.tokenSide ? ` · ${c.tokenSide}` : ""}
                 </span>
                 <span className="mono">
                   {usd(c.premiumUsdc)} → {usd(c.payoutUsdc)}

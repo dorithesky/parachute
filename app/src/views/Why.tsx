@@ -412,7 +412,7 @@ function MakerTab({ markets, proof, spot }: { markets: LiveMarket[]; proof: any;
               <b>first buyer</b>
               <span>
                 {cover
-                  ? `${cover.premiumUsdc.toFixed(2)} mUSDC → ${cover.heldTokens.toFixed(2)} NO tokens${firstQuote !== null ? `, ${firstQuote.toFixed(0)}s after creation` : ""}`
+                  ? `${cover.premiumUsdc.toFixed(2)} mUSDC → ${cover.heldTokens.toFixed(2)} ${cover.tokenSide ?? "NO"} tokens${firstQuote !== null ? `, ${firstQuote.toFixed(0)}s after creation` : ""}`
                   : "waiting for the first cover"}
               </span>
               {cover?.txLink && (

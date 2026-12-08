@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * `npm run e2e` — six end-to-end checks against the built app.
+ * `npm run e2e` — the end-to-end checks against the built app (see tests.mjs).
  *
  * Starts a static server on top of `app/dist` (the same files `publish-pages.sh`
  * uploads), runs the checks with the real browser, and stops the server. No

@@ -28,6 +28,28 @@ memo in the resolve transaction are in [rules.md](rules.md). The app shows both 
 For a position whose liquidation is far from spot the touch cover still pays early (it triggers at
 the strike, before the liquidation). That is over-protection, and it is priced as such.
 
+## 1a. Which token a cover buys — the direction (fixed 2026-12-08)
+
+A cover is only a cover if its token pays in this position's bad event, and that depends on the
+market's rule:
+
+| Rule | A long buys | A short buys | Because |
+| --- | --- | --- | --- |
+| `expiry` (`SOL ≥ $X`) | **NO** | **YES** | NO pays when SOL ends below $X |
+| `touch-below` | **YES** | — refused — | YES pays when SOL reaches $X from above |
+| `touch-above` | — refused — | **YES** | YES pays when SOL reaches $X from below |
+
+Until 8 Dec 2026 the side was picked from the position alone (a long bought NO everywhere), so on a
+touch market a long bought the **complement** of the cover: it paid when the barrier was *not*
+reached, and it was priced at the complement's ~70¢ instead of the cover's ~30¢. Slot A's NO buy
+settled in the money only because the barrier was never touched (low $55.80 against a $55.70
+strike). The quote (`coverQuote`), the ladder card, the six-step stepper and the transaction it
+builds now all derive the side from the rule; `pickMarket` never returns a barrier that points the
+wrong way, and 19 SDK tests plus 14 browser checks pin it.
+
+The live setup is one `touch-below` market at a time (devnet SOL budget), so a short currently has
+to take an expiry cover — the app says so instead of quoting a barrier that cannot pay it.
+
 ## 1b. v2 rolling covers (still the fallback when no touch market is live)
 
 A week of daily expiry covers ≈ a week of cover only if each day's close is checked — a wick inside
@@ -46,7 +68,8 @@ strike and the liquidation price stays uncovered.
 ## 3. Pool depth caps the cover
 
 A cover payout is limited by what the market's LPs can pay. Parachute quotes the AMM for the payout
-you need and reports the payout the pool can actually deliver within a 20 mUSDC spend. When the
+you need and reports the payout the pool can actually deliver inside the 3% depth cap on the side it
+buys (and a $150 premium ceiling per buy). When the
 position is bigger than the market, the panel says the cover is capped — it does not pretend.
 
 This is the normal state of early insurance markets: the product opens more strikes and deeper
@@ -84,7 +107,8 @@ For a long at entry `E`, leverage `L`, size `S`, with maintenance margin `m`:
 liquidation price  = E·(1 − 1/L)/(1 − m)
 margin at risk     = E·S/L
 cover payout       = margin at risk      (1 token = 1 mUSDC at expiry)
-premium            = AMM quote for that many NO tokens (2% fee included)
+premium            = AMM quote for the token the rule pays (YES on a touch market,
+                     NO on an expiry market for a long; 2% fee included)
 ```
 
 The payoff chart in the app plots `perp PnL + cover payout − premium` at expiry, floored at

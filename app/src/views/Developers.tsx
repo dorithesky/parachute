@@ -14,12 +14,12 @@ const FALLBACK_WALLET = "8LXPFBQCkN7wNtZajCg8b8gSabDTFZZUJhJRAiQoojd5";
 const isAddr = (a: string) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a);
 
 const CLI_SAMPLE = `$ node packages/cli/bin/parachute-quote.mjs \\
-    --entry 56.50 --size 10 --lev 10 --liq 51.2
-{"position":{"source":"manual","side":"long","entry":56.5,"size":10,
- "leverage":10,"liquidation":51.2,"margin":56.5},
+    --entry 59.20 --size 10 --lev 10 --liq 53.55
+{"position":{"source":"manual","side":"long","entry":59.2,"size":10,
+ "leverage":10,"liquidation":53.55,"margin":59.2},
  "cover":{"market":"TOUCH SOL <= $53.4 by 12-16 00:10Z","rule":"touch-below",
- "strike":53.4,"buys":"NO","premium":39.65,"payout":56.5,"coverage":1,
- "model":{"touch":0.292597},"expectedCost":23.11}}`;
+ "strike":53.4,"buys":"YES","perToken":0.2983,"premium":17.6594,"payout":59.2,
+ "coverage":1,"gapPct":-0.28,"model":{"touch":0.288918},"expectedCost":0.5554}}`;
 
 export function Developers({ address }: { address: string }) {
   const wallet = isAddr(address) ? address : FALLBACK_WALLET;
@@ -32,7 +32,7 @@ export function Developers({ address }: { address: string }) {
   const code = useMemo(
     () => `import { readSolPerp, coverQuote } from "${BASE}sdk/parachute.esm.js";
 const { positions: [pos] } = await readSolPerp("${wallet}");            // Jupiter Perps, read-only
-const q = await coverQuote(pos, { rule: "touch", horizon: "auto" }); // nearest live touch market`,
+const q = await coverQuote(pos, { horizon: "auto" }); // the nearest cover that pays this side`,
     [wallet],
   );
 
@@ -44,7 +44,7 @@ const q = await coverQuote(pos, { rule: "touch", horizon: "auto" }); // nearest 
       const read = await sdk.readSolPerp(wallet);
       const pos = read.positions[0];
       if (!pos) throw new Error("that wallet has no SOL-PERP position right now");
-      const q = await sdk.coverQuote(pos, { rule: "touch", horizon: "auto" });
+      const q = await sdk.coverQuote(pos, { horizon: "auto" });
       setOut({ position: pos, cover: q, otherAssets: read.otherAssets });
       setState("ok");
     } catch (e: any) {

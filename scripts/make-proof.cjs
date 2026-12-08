@@ -88,6 +88,10 @@ const coverBuys = covers.map((c) => ({
   marketId: c.marketId,
   name: c.name,
   rule: c.rule || "expiry",
+  // The side that was actually bought on chain, so the page can name what the
+  // buyer holds instead of assuming NO.
+  direction: c.direction || null,
+  tokenSide: c.direction === "usdcToYes" ? "YES" : c.direction === "usdcToNo" ? "NO" : null,
   buyer: c.buyer,
   buyerLabel: c.buyerLabel,
   premiumUsdc: c.premiumUsdc,

@@ -49,6 +49,15 @@ const quote = {
       yesPrice: 0.71,
       noPrice: 0.29,
     },
+    {
+      marketId: 4,
+      name: "TOUCH SOL >= $60 by 12-07",
+      rule: "touch-above",
+      strike: 60,
+      endTs: NOW + 2 * 86400,
+      yesPrice: 0.41,
+      noPrice: 0.59,
+    },
   ],
 };
 
@@ -112,16 +121,35 @@ test("pickMarket returns null when nothing covers the liquidation", () => {
   assert.equal(pickMarket(quote.markets, 70, "long", { now: NOW }), null);
 });
 
-test("coverQuote: long buys NO at the NO price, payout capped at the margin", async () => {
+test("pickMarket never picks a barrier that points away from the position", () => {
+  // touch-below protects a long, touch-above a short: the wrong barrier is not a cover.
+  assert.equal(pickMarket(quote.markets, 61, "long", { rule: "touch", now: NOW }), null);
+  assert.equal(pickMarket([quote.markets[0]], 70, "short", { now: NOW }), null);
+  assert.equal(pickMarket([quote.markets[3]], 62, "short", { now: NOW }).marketId, 4);
+});
+
+test("coverQuote: long buys NO on an expiry market, at the NO price", async () => {
+  const q = await coverQuote(
+    { side: "long", entry: 56.5, size: 10, leverage: 10, liq: 51.2 },
+    { quote, now: NOW, horizon: "12d", rule: "expiry" },
+  );
+  assert.equal(q.strike, 54);
+  assert.equal(q.buys, "NO");
+  assert.ok(Math.abs(q.premium - 56.5 * 0.38) < 1e-3, `premium ${q.premium}`);
+});
+
+test("coverQuote: a long on a touch market buys YES — the side the barrier pays", async () => {
+  // The bug this replaces: a long was quoted NO on a touch-below market, i.e.
+  // the bet that the barrier is never reached.
   const q = await coverQuote(
     { side: "long", entry: 56.5, size: 10, leverage: 10, liq: 51.2 },
     { quote, now: NOW, horizon: "7d" },
   );
   assert.equal(q.strike, 55.7);
-  assert.equal(q.buys, "NO");
+  assert.equal(q.buys, "YES");
   assert.equal(q.payout, 56.5);
   assert.equal(q.coverage, 1);
-  assert.ok(Math.abs(q.premium - 56.5 * 0.25) < 1e-3, `premium ${q.premium}`);
+  assert.ok(Math.abs(q.premium - 56.5 * 0.75) < 1e-3, `premium ${q.premium}`);
   assert.ok(q.model.touch > 0.5);
 });
 
@@ -134,14 +162,15 @@ test("coverQuote: payout is capped at MAX_PAYOUT_USD for a big position", async 
   assert.ok(q.coverage < 0.1);
 });
 
-test("coverQuote: a short buys YES and settles above the strike", async () => {
+test("coverQuote: a short buys YES on a touch-above market and settles above the strike", async () => {
   const q = await coverQuote(
     { side: "short", entry: 56.5, size: 10, leverage: 10, liq: 60 },
     { quote, now: NOW, horizon: "7d" },
   );
   assert.equal(q.buys, "YES");
-  assert.equal(q.strike, 55.7); // no strike above 60 in the fixture → nearest below
-  assert.ok(q.gapPct < 0);
+  assert.equal(q.marketId, 4);
+  assert.equal(q.strike, 60);
+  assert.ok(Math.abs(q.premium - 56.5 * 0.41) < 1e-3, `premium ${q.premium}`);
 });
 
 test("coverQuote: horizon \"auto\" follows the rule — a long touch market is not hidden by a nearer expiry", async () => {
@@ -177,7 +206,40 @@ test("coverQuote: horizon \"auto\" follows the rule — a long touch market is n
   );
   assert.equal(q.marketId, 11);
   assert.equal(q.strike, 53.4);
-  assert.equal(q.buys, "NO");
+  assert.equal(q.buys, "YES");
+  assert.ok(Math.abs(q.premium - 58 * 0.3) < 1e-3, `premium ${q.premium}`);
+});
+
+test("coverQuote: a short with only a touch-below market live is refused, not mis-sold", async () => {
+  // The live set on 2026-12-08: one touch-below market. A short is not covered by
+  // a barrier that pays when SOL falls, so asking for a touch cover must fail
+  // loudly; asking for any cover takes the expiry market that pays a short.
+  const belowOnly = { ...quote, markets: quote.markets.filter((m) => m.rule !== "touch-above") };
+  const short = { side: "short", entry: 61.56, size: 10, leverage: 30, liq: 63 };
+  await assert.rejects(coverQuote(short, { quote: belowOnly, now: NOW, rule: "touch" }), /no live market/);
+  const q = await coverQuote(short, { quote: belowOnly, now: NOW, horizon: "14d" });
+  assert.equal(q.rule, "expiry");
+  assert.equal(q.buys, "YES");
+  assert.ok(q.strike <= 63, `a short's strike must sit at or below its liquidation, got ${q.strike}`);
+});
+
+test("the model prices the bad event of the position, so long and short are complementary", async () => {
+  const belowOnly = { ...quote, markets: quote.markets.filter((m) => m.rule !== "touch-above") };
+  const long = await coverQuote(
+    { side: "long", entry: 56.5, size: 10, leverage: 10, liq: 52 },
+    { quote: belowOnly, now: NOW, horizon: "14d" },
+  );
+  const short = await coverQuote(
+    { side: "short", entry: 56.5, size: 10, leverage: 10, liq: 63 },
+    { quote: belowOnly, now: NOW, horizon: "14d" },
+  );
+  assert.equal(long.strike, short.strike);
+  // P(ends below the strike) + P(ends above it) = 1. The old code priced both
+  // sides with "below", so a short's cover carried the long's probability.
+  assert.ok(
+    Math.abs(long.model.terminal + short.model.terminal - 1) < 0.02,
+    `long ${long.model.terminal} + short ${short.model.terminal}`,
+  );
 });
 
 test("coverQuote: no market for this liquidation throws, does not invent one", async () => {

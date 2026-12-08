@@ -127,16 +127,32 @@ export async function loadQuote(url = DEFAULT_QUOTE_URL, fetchImpl = globalThis.
 }
 
 /**
+ * A strike this far inside the liquidation price still counts as covering it:
+ * the position is only liquidated past the strike, and the app labels a band
+ * that thin ("0.3% inside your liq") instead of hiding it. Slot B on 2026-12-08
+ * sat 0.3% inside the default position's liquidation.
+ */
+export const NEAR_STRIKE_BAND = 0.01;
+
+/**
  * Nearest strike that actually covers the liquidation: for a long the cover
  * pays when SOL is below the strike, so the strike sits at or above the
  * liquidation price; for a short, at or below.
+ *
+ * A touch market pays YES when its barrier is reached, so only `touch-below`
+ * can cover a long and only `touch-above` a short; a barrier pointing the other
+ * way is not a cover and is never picked.
  */
 export function pickMarket(markets, liq, side, { rule, horizonDays, now = Date.now() / 1000 } = {}) {
-  const want = side === "long" ? (m) => m.strike >= liq * 0.9995 : (m) => m.strike <= liq * 1.0005;
+  const long = side === "long";
+  const want = long
+    ? (m) => m.strike >= liq * (1 - NEAR_STRIKE_BAND)
+    : (m) => m.strike <= liq * (1 + NEAR_STRIKE_BAND);
   const horizon = horizonDays ? horizonDays * 86400 * 1.05 : Infinity;
   const usable = markets
     .filter((m) => m.endTs - now > 60 && m.endTs - now <= horizon)
     .filter((m) => (rule ? (rule === "touch" ? m.rule !== "expiry" : m.rule === "expiry") : true))
+    .filter((m) => coversSide(m.rule, side))
     .filter(want);
   if (usable.length === 0) return null;
   usable.sort((a, b) =>
@@ -145,18 +161,37 @@ export function pickMarket(markets, liq, side, { rule, horizonDays, now = Date.n
   return usable[0];
 }
 
+/** Which token this market's rule pays, and whether it can pay for `side`. */
+export function buysToken(side, rule) {
+  if (rule === "touch-below" || rule === "touch-above") return "YES";
+  return side === "long" ? "NO" : "YES";
+}
+
+function coversSide(rule, side) {
+  if (rule === "touch-below") return side === "long";
+  if (rule === "touch-above") return side === "short";
+  return true;
+}
+
 /**
  * Price a cover for one position.
  *
- *   const q = await coverQuote(pos, { rule: "touch", horizon: "7d" });
+ *   const q = await coverQuote(pos, { horizon: "7d" });
  *   // { strike, premium, payout, coverage, market, model }
  *
  * `payout` is what the cover pays if it wins (capped at the margin at risk and
  * MAX_PAYOUT_USD); `premium` is what it costs at the market's own price;
  * `coverage` is payout / margin.
+ *
+ * `rule` picks the instrument: "touch" (a price barrier), "expiry" (the
+ * closing price). Left out, the quote takes the nearest strike that can pay
+ * this side, of whichever rule — a short is not offered a `touch-below` market
+ * and a long is not offered a `touch-above` one, because neither pays in the
+ * liquidation it would be sold to protect. The response always says which rule
+ * it priced, and `buys` says which token.
  */
 export async function coverQuote(position, opts = {}) {
-  const { rule = "touch", horizon, horizonDays, quote, quoteUrl, spot, now } = opts;
+  const { rule, horizon, horizonDays, quote, quoteUrl, spot, now } = opts;
   const q = quote ?? (await loadQuote(quoteUrl, opts.fetch));
   const px = Number.isFinite(spot) && spot > 0 ? spot : Number(q.spot);
   const nowSecs = Number.isFinite(now) ? now : Date.now() / 1000;
@@ -170,13 +205,22 @@ export async function coverQuote(position, opts = {}) {
   if (!market) throw new Error("no live market covers this liquidation price in that horizon");
 
   const payout = Math.min(margin, MAX_PAYOUT_USD);
-  // A long is hurt below the strike, so it buys NO at the NO price; a short buys YES.
-  const perToken = position.side === "long" ? market.noPrice : market.yesPrice;
+  // The cover buys the side this market's rule pays: YES on a touch market (the
+  // barrier is the event), NO-for-long / YES-for-short at expiry. Picking it
+  // from the position side alone bought NO on a touch market — the complement
+  // of the cover, paying $0 in the liquidation it was sold to protect.
+  const buys = buysToken(position.side, market.rule);
+  const perToken = buys === "NO" ? market.noPrice : market.yesPrice;
   const premium = payout * perToken;
   const mDays = Math.max(0, (market.endTs - nowSecs) / 86400);
-  const model = px
-    ? touchProbability(px, market.strike, mDays, market.rule === "touch-above" ? "above" : "below")
-    : null;
+  // The model prices the bad event for THIS position: below the strike for a
+  // long (or a touch-below barrier), above it for a short (or touch-above).
+  // Read from the rule alone, a short's cover was priced with the long's
+  // probability — a 0.81 where the risk was 0.19.
+  const barrier = market.rule === "touch-above" ? "above" : market.rule === "touch-below" ? "below" : position.side === "long" ? "below" : "above";
+  const model = px ? touchProbability(px, market.strike, mDays, barrier) : null;
+  // A touch market pays on the barrier; an expiry market only on the close.
+  const winsAt = model ? (market.rule === "expiry" ? model.terminal : model.touch) : null;
 
   return {
     marketId: market.marketId,
@@ -185,7 +229,7 @@ export async function coverQuote(position, opts = {}) {
     strike: market.strike,
     endTs: market.endTs,
     side: position.side,
-    buys: position.side === "long" ? "NO" : "YES",
+    buys,
     perToken: Number(perToken.toFixed(4)),
     premium: Number(premium.toFixed(4)),
     payout: Number(payout.toFixed(4)),
@@ -195,7 +239,7 @@ export async function coverQuote(position, opts = {}) {
     gapPct: Number((((market.strike - liq) / liq) * 100).toFixed(2)),
     model,
     marketImplied: Number((perToken).toFixed(4)),
-    expectedCost: model ? Number((premium - model.touch * payout).toFixed(4)) : null,
+    expectedCost: model ? Number((premium - winsAt * payout).toFixed(4)) : null,
     spot: Number.isFinite(px) ? px : null,
     quotedAt: q.at,
   };

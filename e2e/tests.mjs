@@ -1,5 +1,6 @@
 /**
- * The six checks behind `npm run e2e` (plus a 390px layout check).
+ * The checks behind `npm run e2e` (the terminal, the deep links, the panels, a
+ * 390px pass, and the direction guard on the touch cover).
  *
  * Each test loads the real built app in Chromium, waits for live data, and
  * asserts on what a judge would see — not on internals. A page that throws, a
@@ -128,12 +129,27 @@ test("6 · /developers: the SDK ESM runs in the page and returns a real quote", 
     const read = await sdk.readSolPerp("8LXPFBQCkN7wNtZajCg8b8gSabDTFZZUJhJRAiQoojd5");
     const pos = read.positions[0];
     if (!pos) return { error: "no position" };
-    const q = await sdk.coverQuote(pos, { rule: "touch", horizon: "auto" });
-    return { liq: q.liquidation, strike: q.strike, premium: q.premium, payout: q.payout, coverage: q.coverage };
+    const q = await sdk.coverQuote(pos, { horizon: "auto" });
+    return {
+      side: pos.side,
+      rule: q.rule,
+      buys: q.buys,
+      liq: q.liquidation,
+      strike: q.strike,
+      premium: q.premium,
+      payout: q.payout,
+      coverage: q.coverage,
+    };
   });
   assert.ok(out && !out.error, `SDK run failed: ${JSON.stringify(out)}`);
   assert.ok(out.premium > 0 && out.payout > 0, "a quote must have a premium and a payout");
   assert.ok(out.coverage > 0 && out.coverage <= 1, "coverage is a fraction of the margin");
+  // A cover is only a cover if it pays in this position's bad event: a
+  // touch-below barrier pays when SOL falls, so it can never cover a short.
+  if (out.rule === "touch-below") assert.equal(out.side, "long", "a touch-below was quoted for a short");
+  if (out.rule === "touch-above") assert.equal(out.side, "short", "a touch-above was quoted for a long");
+  if (/^touch/.test(out.rule)) assert.equal(out.buys, "YES", "a touch cover buys YES");
+  assert.equal(out.buys === "NO", out.side === "long" && out.rule === "expiry", "side and token must agree");
   // The copy button must hand over the same three lines.
   await page.getByRole("button", { name: /Copy code/ }).click();
   const copied = await page.evaluate(() => navigator.clipboard.readText().catch(() => ""));
@@ -263,6 +279,14 @@ test("12 · payoff: price ticks, a scrub readout, and a strike you can drag", as
   await page.waitForTimeout(2500);
   await page.locator('[data-tour="payoff"]').scrollIntoViewIfNeeded();
   await page.waitForTimeout(500);
+  // The default cover can be the single-strike touch market (one card, nothing
+  // to drag to); switch to the nearest tab that sells more than one strike.
+  const tabs = await page.locator(".mat").allInnerTexts();
+  const multi = tabs.findIndex((t) => /\b[2-9]\d? strikes?\b/.test(t));
+  if (multi >= 0) {
+    await page.locator(".mat").nth(multi).click();
+    await page.waitForTimeout(1200);
+  }
   const ticks = await page.locator('[data-tour="payoff"] .payoff-axis').allTextContents();
   // The y axis labels dollars ("$0", "-$25") and the x axis labels prices
   // ("$55.00"). How many ticks `niceTicks` draws follows the live price band, so
@@ -325,4 +349,40 @@ test("13 · ?v=judge starts at the hero and never covers the primary action", as
     }
     await ctx.close();
   }
+});
+
+test("14 · a touch cover buys YES at the touch price — card, panel and stepper agree", async () => {
+  // The bug this guard exists for: a long bought NO on a touch-below market, so
+  // the cover paid in the complement of the liquidation it was sold to protect
+  // (and was priced at the complement's ~70¢ instead of the touch's ~30¢).
+  const { page, ctx } = await open(`?m=${TOUCH_MARKET}`);
+  await page.waitForSelector(".opt.sel", { timeout: 45000 }).catch(() => {});
+  await page.waitForTimeout(1800);
+
+  const card = await page.locator(".opt.sel").innerText();
+  assert.match(card, /YES ·\s*touch \$53\.4\d or below/, `the touch card must say YES on the barrier: ${card}`);
+  assert.doesNotMatch(card, /\bNO ·/, `no NO card on a touch market: ${card}`);
+  const cents = Number((card.match(/([\d.]+)¢ per \$1/) ?? [])[1]);
+  assert.ok(cents > 20 && cents < 45, `a touch cover prices near the touch probability (~30¢), saw ${cents}¢`);
+
+  const panel = await page.locator(".card.cover").innerText();
+  assert.match(panel, /Payout on a touch/, "the figure is a touch payout, not a liquidation payout");
+  assert.match(panel, /touches \$53\.4\d or below/, `the panel must name the barrier: ${panel}`);
+
+  // The trade the stepper would send buys the YES token.
+  const buy = page.locator(".card.cover .buy").first();
+  await page
+    .waitForFunction(() => {
+      const b = document.querySelector(".card.cover .buy");
+      return b instanceof HTMLButtonElement && !b.disabled;
+    }, null, { timeout: 30000 })
+    .catch(() => {});
+  assert.ok(await buy.isEnabled(), `the buy button must arm (wallet: ${await page.locator(".wallet, .wallet-panel").first().innerText().catch(() => "n/a")})`);
+  await buy.click();
+  await page.waitForSelector(".stepper", { timeout: 20000 });
+  const line = await page.locator(".stepper p.muted.small").first().innerText();
+  assert.match(line, /^YES on /, `the stepper must buy YES on the touch market: ${line}`);
+  assert.match(line, /TOUCH SOL/, "and name the touch market it buys");
+  await page.locator('.modal .mini.ghost', { hasText: "Close" }).first().click();
+  await ctx.close();
 });

@@ -1,5 +1,5 @@
 import type { CoverOption, Side } from "../lib/cover";
-import { fmtCountdown, fmtExpiry, fmtPrice, fmtUsd } from "../lib/cover";
+import { fmtCountdown, fmtExpiry, fmtPrice, fmtUsd, payoffPhrase } from "../lib/cover";
 
 const SHAPE_LABEL: Record<string, string> = {
   tight: "at your liquidation",
@@ -29,7 +29,7 @@ export function Ladder({
 }) {
   if (groups.length === 0) return null;
   return (
-    <div className="ladder">
+    <div className="ladder" data-side={side}>
       <div className="maturity-row" role="tablist" aria-label="Cover expiry">
         {groups.map((g) => (
           <button
@@ -78,7 +78,12 @@ export function Ladder({
                 <span>ends in {fmtCountdown(o.endTs, now)}</span>
               </div>
               <div className="opt-meta">
-                <span>{o.side.toUpperCase()} · pays if SOL {side === "long" ? "below" : "above"}</span>
+                <span>
+                  {o.side.toUpperCase()} ·{" "}
+                  {o.touch
+                    ? `touch ${fmtPrice(o.strike)} or ${o.barrier}`
+                    : `ends ${o.barrier} ${fmtPrice(o.strike)}`}
+                </span>
                 <span className={gapAbs < 1.5 ? "ok" : ""}>
                   {gapAbs < 0.15 ? "at your liq" : `${o.gapPct > 0 ? "+" : ""}${o.gapPct.toFixed(1)}%`}
                 </span>

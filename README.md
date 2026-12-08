@@ -3,8 +3,8 @@
 **Liquidation is an accident. Give your perp a parachute.**
 
 Type your perp position → Parachute finds the prediction market at your liquidation price →
-you buy the cover in one tap. If SOL ends past your liquidation price at expiry, the cover
-pays you the margin you would have lost.
+you buy the cover in one tap. If SOL ends past your liquidation price at expiry — or, on the touch
+rule, dips below it for a single minute — the cover pays you the margin you would have lost.
 
 - **Live app (devnet, no wallet needed):** https://dorithesky.github.io/parachute/
 - **Demo video (1:51):** https://dorithesky.github.io/parachute/demo.mp4
@@ -28,7 +28,8 @@ pays you the margin you would have lost.
 | Piece | What it does |
 | --- | --- |
 | **TOUCH cover** | A second settlement rule on the same pm-AMM market: `TOUCH SOL <= $X by …` pays when the **1-minute low reaches the strike at any minute** of the window, not only at the close. Dec 4 printed a −12% five-minute candle whose low (52.10) crossed three real liquidation prices while the close (57.54) was above all of them — that is the gap this closes. Rule, data source, seed model and the tx memo are in [`docs/rules.md`](docs/rules.md). |
-| **Live settlement proof** | Slot A market `119112909655768` (`TOUCH SOL <= $55.7 by 12-07 21:02Z`, 400 mUSDC, seeded at the model's 75.6% touch probability) was created on devnet on 6 Dec, and a real trader's position was covered on it: 36.69 mUSDC → **125.00 NO tokens** against `jjoQEvne…` (long 95.9x, liq $52.98, margin $125.44). Both transactions are in [`docs/covers.json`](docs/covers.json). |
+| **Live settlement proof** | Slot A market `119112909655768` (`TOUCH SOL <= $55.7 by 12-07 21:02Z`, 400 mUSDC, seeded at the model's 75.6% touch probability) was created on devnet on 6 Dec, and a real trader's position was covered on it: 36.69 mUSDC → **125 tokens** against `jjoQEvne…` (long 95.9x, liq $52.98, margin $125.44). Both transactions are in [`docs/covers.json`](docs/covers.json), with the side each buy actually took. |
+| **The side follows the rule** | An expiry market pays YES above the strike, so a long buys NO and a short buys YES. A touch market pays YES when its barrier is reached, so **on a touch market both sides buy YES** — and a barrier pointing the other way is refused (a short is never sold a `touch-below`). Fixed 8 Dec 2026: the earlier build picked the side from the position alone, so a long bought NO on a touch market — the complement of the cover. `coverQuote`, the ladder card, the stepper and the transaction all read YES now; slot B quotes a 10× long $58.98 of cover for $18.40 (31.2¢ per $1). |
 | **Trading terminal** | 300 real 5-minute SOL-USD candles with entry / liquidation / touch-strike price lines, updated by a 1-tick-per-second Coinbase WebSocket (polling fallback that says so). |
 | **Interactive payoff** | Hover for exact numbers, the uncovered band hatched where an expiry cover pays $0, and an `Expiry ↔ Touch` toggle that defaults to the market's own rule. |
 | **Transaction stepper** | Buy through six visible stages — quote → simulate (the program's own verdict and CUs) → sign → send → confirm → Solscan — with retry from a fresh blockhash. |
@@ -136,9 +137,9 @@ Pyth account. There is no backend.
 
 Read [`docs/limits.md`](docs/limits.md). The short version:
 
-- The cover pays on the **expiry price**, not on an intraday touch. A liquidation in the middle of
-  the day is not covered; a rolling daily cover approximates it. Barrier (touch) markets are the
-  roadmap.
+- The cover pays on the **close** at expiry, or — on the touch rule — when the 1-minute low reaches
+  the strike. A wick inside one minute, or a low printed on another venue, is not seen; a rolling
+  daily cover approximates the first case.
 - The strike grid runs roughly **±10% around spot**; deeper liquidations need a market opened for
   them.
 - Pool depth caps how big a cover one market can sell; the app shows the real payout the market can
