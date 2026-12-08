@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-07T21:35:22.975Z",
+  "generatedAt": "2026-12-08T00:13:51.411Z",
   "cluster": "devnet",
   "program": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
   "collateral": "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
   "headline": {
-    "markets": 10,
-    "live": 10,
+    "markets": 11,
+    "live": 11,
     "settled": 22,
     "settledMarkets": 24,
     "claims": 8,
@@ -110,6 +110,21 @@
       "winningSide": null,
       "tier": "core",
       "depthUsdc": 700
+    },
+    {
+      "marketId": 54866635542027,
+      "name": "TOUCH SOL <= $53.4 by 12-16 00:10Z",
+      "strike": 53.4,
+      "endTs": 1797379825,
+      "rule": "touch-below",
+      "createdAt": "2026-12-08T00:10:25.000Z",
+      "createSig": "4ABHp9ETv9DHdzuHDUmaZYFceDXW7jzQaE3vmXd2HkXuqXioricqfA3Pua9mEm1EvzsfQ3sSA4Pvti99UqUAuRjF",
+      "createTx": "https://solscan.io/tx/4ABHp9ETv9DHdzuHDUmaZYFceDXW7jzQaE3vmXd2HkXuqXioricqfA3Pua9mEm1EvzsfQ3sSA4Pvti99UqUAuRjF?cluster=devnet",
+      "hidden": false,
+      "resolved": false,
+      "winningSide": null,
+      "tier": "touch",
+      "depthUsdc": 1000
     },
     {
       "marketId": 247224007284087,
@@ -897,273 +912,15 @@
     }
   ],
   "invariants": {
-    "checkedAt": "2026-12-07T21:35:09.107Z",
-    "slot": 530599169,
-    "checked": 10,
-    "ok": 10,
+    "checkedAt": "2026-12-08T00:11:22.582Z",
+    "slot": 530638241,
+    "checked": 11,
+    "ok": 11,
     "withSupply": 1,
     "minRatio": 12.477501
   },
   "keeper": {
     "runs": [
-      {
-        "at": "2026-12-05T05:04:50.795Z",
-        "spot": 57.41813341,
-        "actions": 1,
-        "results": [
-          {
-            "marketId": 197185034513976,
-            "strike": 65,
-            "pyth": 57.41813341,
-            "side": "no",
-            "resolveSig": "3rFgZRXp4KxzzqHzSK5JyTT1KBxV9rdr7urw7v2Zi6cHCxT5Yari3k831z8ZyuBXb8GsYTy98QRU9z7K15iDrvj4",
-            "residualSig": "5sfPMBNAEmkZbfAcAFmPxWm9ciztVe8Ynv9MSjYS1UKtdTAiCMhMphB4mTQetfBsJHLafr6i9FV3azek2MbWha7r",
-            "claimSig": "3sETDbfbCjog5uLhjukz7fpAvUq353RKwkhw19kcqPFmktt1ur1JMVJg2U7aE6MKKmSQDum9WFNT22Z51kd2Vf5J"
-          }
-        ]
-      },
-      {
-        "at": "2026-12-05T21:04:22.964Z",
-        "spot": 56.757019,
-        "actions": 0,
-        "results": []
-      },
-      {
-        "at": "2026-12-06T05:03:38.785Z",
-        "spot": 58.560001,
-        "actions": 16,
-        "results": [
-          {
-            "marketId": 250992413211331,
-            "strike": 54,
-            "pyth": 58.560001,
-            "rule": "expiry",
-            "side": "yes",
-            "evidence": null,
-            "touch": null,
-            "resolveSig": "f1hHvzmMZZ5cT1ZRfPK5RKUiKmSiG6kis74gNKDnhHeK3VA8TqKUT3eh3pDUMhSTfio2Hym6iuPWFTd7Fj2n4bM",
-            "residualSig": "2qdxTkQH3vbjVkKCyhnwGvSUyuhnkL52XZrb73c3DWwecnxqJzvDGjTQ3f4jBv9fAnb5iscCqP7nGZcVNVtMc2kE",
-            "claimSig": "fkoeJMe9aZ6f8iFqBnPUTsxpV3bDjHmKJLRi4JpsNpEthEp4TS3qc3LqRkDgaWhqgXJhYZ6eZNUn8trHYD6prAu"
-          },
-          {
-            "marketId": 241792921960790,
-            "strike": 62.5,
-            "pyth": 58.560001,
-            "rule": "expiry",
-            "side": "no",
-            "evidence": null,
-            "touch": null,
-            "resolveSig": "3sPbdQyoDnDPjwGmFaKJCkFw89joaCtSzUbkRi47eN4pQbKDbgtfcMmxHtegu3ckKG9h9puHaUfbNayCVcMsbvgG",
-            "residualSig": "Sy73W6uYNv8DShGtWQHy2fNEVaTmCcBBqNykgXX9TLVTNZ11nkLdjdtEa4GEvpKoiaDKQneCRfHEehkt5ZZVass",
-            "claimSig": "3ShCk3ZTY1NPvQCGkRTzjuYyLaKBtrWyBZP9iQ3RtYJ9LDFxAaLRgytLxMhPmRgbLsEWcDA1tp9iTfPkrWJjgNXw"
-          },
-          {
-            "marketId": 232144584552544,
-            "strike": 62.5,
-            "pyth": 58.560001,
-            "rule": "expiry",
-            "side": "no",
-            "evidence": null,
-            "touch": null,
-            "resolveSig": "2gmFXVFBWCL7pUQoxdUEFoXuy547TXP5UTepXQKMCFxWoDdgFySABSomecdV16DcYVjR6zJAuJHaxGCUJ9xsnpLQ",
-            "residualSig": "2xazNnnYHJirWgWUrCidKMXY1bKPoC3GhZeMGtxY9NLhFhV9CZV4ghk8rKSPotEmQD9zt1ZQMsYkTvoVfgJZgKvB",
-            "claimSig": "2tRk8vWdcofWh3m2GLygoJ2WuM2Dd6hDK2LS9fhz8ZHAwoxMQyWkF2wfoiaU9ba4TLyVQFah3kyiUDKEeVhLRCY7"
-          },
-          {
-            "marketId": 196480400622103,
-            "strike": 51,
-            "pyth": 58.560001,
-            "rule": "expiry",
-            "side": "yes",
-            "evidence": null,
-            "touch": null,
-            "resolveSig": "67YTMy9FiCm83H3U67jsmPHPHWrGzsvWFSy1ZKmsQu8hJnZUcicfJCdT5UH6FXWk2cpbjQycdv1bPNmbtrJxNawP",
-            "residualSig": "4L3J6Ahi1jtR9V1K7oEyHyELSbyLZa4ccAEPyBdGNic35di7Lor9FBJPgNfibmM6dSrTzkd7QK6mSZtpJqXbgfAf",
-            "claimSig": "4onNnsvaAKXhRHnLhPR4e17QktNmtwR6ZXnZfh2rikeUuxiySAgRPBv3UBUfrEB9MowooZApWTov2BMEYrDXbHnm"
-          },
-          {
-            "marketId": 135512078910967,
-            "strike": 51,
-            "pyth": 58.560001,
-            "rule": "expiry",
-            "side": "yes",
-            "evidence": null,
-            "touch": null,
-            "resolveSig": "4bq2dgYTWpdR35QBwivKygUfLRiYqpmQJZ41NDTVn3MthZXVPDV5CY26AzFUhhdYUeE8nWZMGP7J21TJRoyEcU37",
-            "residualSig": "5npzNUoWYWEaXaY4Sr53VoUjPeeyWQFBe4pyEoWGu1BmwG3EAGcuksXUC5r6rgeTLY5drY2aEBdNeDgtkiGx6JB5",
-            "claimSig": "4Am8v999WQsf9FcKLJLZEbbibAnBUn9nFyq7PVLBYnxQyddFFCJAJMZVwjrj2pTeD3kwpN9KbWe7HT1Hb4eHxcH3"
-          },
-          {
-            "marketId": 108062153518661,
-            "strike": 61.5,
-            "pyth": 58.560001,
-            "rule": "expiry",
-            "side": "no",
-            "evidence": null,
-            "touch": null,
-            "resolveSig": "2S9AEj3X8LoP1sNUmMMSPDGUdKEuhsnUkzNbyAh44RUx7Th7nFcsQzgC7L5HdzqHrnMdMDdsik9b5Fp1VCWawFCw",
-            "residualSig": "BUYcaCrSWKghyoXhehKaECj3u3wWsWCwwfJu2UV1ssus4nz8aiVNGCksEpDFFMobpjJoy8WXuXQn5QhD1chxqKz",
-            "claimSig": "4yUPdVgEkPyhAfFHEhquwKHkL2j5U5h8fxEf8A5XWhppomPebPkNpspXZWyECxpid2dARPFGwZghUtb2yiDrv1Nk"
-          },
-          {
-            "marketId": 106167465162591,
-            "strike": 59.5,
-            "pyth": 58.560001,
-            "rule": "expiry",
-            "side": "no",
-            "evidence": null,
-            "touch": null,
-            "resolveSig": "2saLS2XcXfVPtLtUbqhSTh6aL8Wzv3jLGwwxYD7jC9We62WLjfMjWuYXNANQNmAzdX7dAvHsr7dWsNysyVsKdwe8",
-            "residualSig": "2V8An62qkMBKbWYqtx1nLzaTbxz9TEZegwGHwAFcdHPddaBejhQBcCEpekLssqhzqcB2bf1ETRAUwmRneGj65PVo",
-            "claimSig": "FDaWkYBwWq6wbZLiCHXPgf9Hz4eEkxXLoRoWfxbDBaQc3PvEuTHJLc68YWwdUFqxWj1NHVG1HkZ5RLyNfskRe5z"
-          },
-          {
-            "marketId": 90754664817786,
-            "strike": 58.5,
-            "pyth": 58.560001,
-            "rule": "expiry",
-            "side": "yes",
-            "evidence": null,
-            "touch": null,
-            "resolveSig": "5ftmXTQkyLPpbepQRN3knF1gZwGM3sRRnb3gu32BNhUZ2hnWQncX9h6TaEfEXjVvSzVXwvsUnDyBdxZ2aXURvPdc",
-            "residualSig": "5bzbwsFB9PHiHCxMyD5pcEowJ6JaogzPKYgYgiX8ZMCcH4P1AesTpU7z9L4ZzKVZUR883bgSbJJWPiTkda96dwKs",
-            "claimSig": "25ygxNQMZRXScyoPzFmSaxj87gjMfNMqzkp2HLLxEv8dNQYXPNWicxo45VeX3UGrsAHYktgHnivfUfSuaQhMnB5x"
-          },
-          {
-            "marketId": 79392707294878,
-            "strike": 58,
-            "pyth": 58.560001,
-            "rule": "expiry",
-            "side": "yes",
-            "evidence": null,
-            "touch": null,
-            "resolveSig": "4N8Cn8bUYJ3sEdjGQDejd2PXZdE5jW7tAwgeju9T96kxtbzCtiCqWxV9N58x1ywbzqpsb3rPZkqkdKSJb311dbUA",
-            "residualSig": "32sL557QbM9D2pFyvkR6ukXM5VmgomxUM9Fkkq1kXWPLpqFo5AAKhw1HbzeDoUNKezMS8XvM8vp7hy8kQGCTZhR",
-            "claimSig": "2fTmTcdxRiYfAoFfBjwFasm5KXyLti7h3PxqGPEpo3J5bEthiJfgXaHxkDWe44FRtodvNyoHXuSLG4Y4mAUHB4qK"
-          },
-          {
-            "marketId": 66882324719691,
-            "strike": 55.5,
-            "pyth": 58.560001,
-            "rule": "expiry",
-            "side": "yes",
-            "evidence": null,
-            "touch": null,
-            "resolveSig": "3hKkqz2JMeYEnPGoaUJ41YECx6ADR3QmNjX7hSivHGSgZASfmrdN5XFMTttB69CfAfUoer4TTBRkFRHUdYzd77ab",
-            "residualSig": "4ZzjfCYRUAzqc95F5StPNESVYse7svAjQruAih5ht3qunHGS1gLSzxi8WS7wfikp8x5udLm264Jms3WK7Vf2VCde",
-            "claimSig": "2V5M3Q3ivTQFMmx7Hb5M5qzgTCGarWASbPKqryu2hTi5e1ioyLb91ALh82QjxRVC6R3opsxF3ivqkhEMbMGjVUDc"
-          },
-          {
-            "marketId": 48284405132572,
-            "strike": 60,
-            "pyth": 58.560001,
-            "rule": "expiry",
-            "side": "no",
-            "evidence": null,
-            "touch": null,
-            "resolveSig": "psb771ghkct38sKBQN8FiEuLGRyKKZ8fNze9RM2vphJnP1P2hLqBnY7Nrwm4z8tWK5oAd42sx9Ebt6JAQ3EChLK",
-            "residualSig": "4ZLUnnk4i9oB65JFxvJ8ebWRMTD3LiEvyupC3oUQqQqjEch1FsdZVv43ihngATKfDPmffAEMRPefANFXkNSwRUfa",
-            "claimSig": "5iEyKpq4oxTjH7tR8w88yFt36EDLccw1ZekpxiAgcKfzcnpuaPREZ42uhFczzPtRv87KrgApXW23Dj8gBEq86j3r"
-          },
-          {
-            "marketId": 45380498290409,
-            "strike": 61,
-            "pyth": 58.560001,
-            "rule": "expiry",
-            "side": "no",
-            "evidence": null,
-            "touch": null,
-            "resolveSig": "4mAUFf9Nq7Vww4UmtsVtaskSD4GkJxYzJKf55uFgFB9TmX82ZQ4uRKU5TiEg3fxtCXxk4qyfwufFxQ1Zww3Cbpxz",
-            "residualSig": "5LozxgRwfKGXxDZZjot81Zwnins5WutcQbRqg61AuUutVK3A1M8xGLk5oJ4Xh7jHjt8TEahHpxM8AA1h1qDqazFt",
-            "claimSig": "3bdVmMT7ieHVH617TP277dq4gtpXV4C3zW85HhRJAtGuEWM1UiZfaSvUeYGxH15Rxb9SKPu3E7F8HQ3SWiuVbvFX"
-          },
-          {
-            "marketId": 33571304062841,
-            "strike": 52.5,
-            "pyth": 58.560001,
-            "rule": "expiry",
-            "side": "yes",
-            "evidence": null,
-            "touch": null,
-            "resolveSig": "3hc5H5QXW4eehSFivJ4an9ijWj5QCyn2Yvs2cihFHaELXZ7eudduv2DDdPmeF7gBnCAt1VZLC5MvzbaTBj7XL2yP",
-            "residualSig": "4gZpeZfgRQTTHteBYaFHRdUPsnePDdEf3rwHBHveZYdEr4N2yNVSP4g6FzkVjt8qjL9EtEynBgAVTAm4kThcCnya",
-            "claimSig": "bEsiTdKc3gQxur2S7FqB1Ajtqgfwp9KPcmL6G2RBfPbPUAnprAQp9owikWoavJQt6FZpVuETMd92UoCabLU7rf7"
-          },
-          {
-            "marketId": 21828205333112,
-            "strike": 52.5,
-            "pyth": 58.560001,
-            "rule": "expiry",
-            "side": "yes",
-            "evidence": null,
-            "touch": null,
-            "resolveSig": "4QtcKQV4RzaK6fe48YPpfXuTLAW3penWod1RK8ReRVmM75UN6nJKQUwTmyegdoBagfXmv8q2BvQq9WVAYVVGpF4N",
-            "residualSig": "4vXv1zjsjSAZ8tTnrCyJ2LiicEmRCwzhFMGiZnNWbnQFAunhAVDULgJeVeR1MDum647JXXvqP8TFEMDWXCtgouwv",
-            "claimSig": "5ooXbqos5deorvCbWp9gU65uZSchRhiUtsiyzhmDYbdUqvpzLi7yKx1o68hUcwXTdddMcKAqmZr6nhhLjfkrZewZ"
-          },
-          {
-            "marketId": 12784157436597,
-            "strike": 54,
-            "pyth": 58.560001,
-            "rule": "expiry",
-            "side": "yes",
-            "evidence": null,
-            "touch": null,
-            "resolveSig": "XpzNnR1NaQQuJA1t9rG8eWxpfxQ3huCoipTgZJCx2QkVdHvXuPjTu9aQbDZv7q2iB5c7H5Jeu4fmpPVg5rCEnuF",
-            "residualSig": "39WBUSofbtBNh5xHiwYe9VGz2xmYghmWYpC6RwjTxWj7n4PQHfVmbFnBuc2u5yXkDDsSG3HsXvQWgb3s6ni511no",
-            "claimSig": "5qN8JZyRvBppTkTYTa2dzaxUNajWKvVsaFoq1ufE8Kpjcb7mDoWYtvChCFGw1tD6JA98vN7P5C7GFe2AKeW4bMdq"
-          },
-          {
-            "marketId": 2412118296764,
-            "strike": 55.5,
-            "pyth": 58.560001,
-            "rule": "expiry",
-            "side": "yes",
-            "evidence": null,
-            "touch": null,
-            "resolveSig": "3MuEz7PvXS5bMcJYuWTS7SgMgEAhQy9SLarR6Qq4edyf9cticYKjJQiGS5MnXdSJoxqjRT9THxtGJpucewVdN1E7",
-            "residualSig": "2tWvQkMXGB5KSkJKoztGfu4Mfva5jfQaAFU13rSG9ixGnUeGgJz1ADDDfUYHGXb1jdvrFuC4xtsNteLYgYPbQdAz",
-            "claimSig": "ydCnSkAyqCZjtQGLAUN8PvdqURheLzBkese7XSrbTbWGn1aw9FZrJuwZvFtvtBizBkCz2F2AFVNMWvC4JGcSq5f"
-          }
-        ]
-      },
-      {
-        "at": "2026-12-07T06:32:44.021Z",
-        "spot": 62.0758395,
-        "actions": 2,
-        "results": [
-          {
-            "marketId": 55045845565023,
-            "strike": 53,
-            "pyth": 62.0758395,
-            "rule": "expiry",
-            "side": "yes",
-            "evidence": null,
-            "touch": null,
-            "resolveSig": "JeLhRy7p4hqTpRoMnYntgzBM8vuzsScyd568v17GjHiEhVSR5UAUxGw4AcVHnt5Uovp19arKhenPtJCAUEdBir2",
-            "residualSig": "4PzcaudtbSbrPACCALN5154XUGvETNU7A42KbnmocvNWDnLcj7B5F7TQ9iihNbJcC9YxRZ8KexrHpEbaEtsWASDK",
-            "claimSig": "5PbVCgvBt2A57ZeSf7RmypxVAydLckSGkT7wWYk8jQL1VJh1YHoVhsqeeD1po3j4GwZyFy9chKjbrM7zfx716Nu3"
-          },
-          {
-            "marketId": 18655489675094,
-            "strike": 52,
-            "pyth": 62.0758395,
-            "rule": "expiry",
-            "side": "yes",
-            "evidence": null,
-            "touch": null,
-            "resolveSig": "3AYDQphJVGJtACmYdmv6YMQq2eR9xW7iHB9RyLiYWMS4m4sBhNcTuukYrV6k591hN5TKPB1GY8kW1iNEkoabBj8v",
-            "residualSig": "ry8arqCTjPM2xSCdyJNZpbhFdnGfbG4KtdJo2RXEDATouFonfAidimpwzJV38kk2oWm4fRSb2BdiVb4XugaRxTr",
-            "claimSig": "4FtuKRiaYhxZ9HunaHWzEcJ7wCzZaufrzURuNeYCwjr9oSphpKzNBAATfEu6SYEjC1MpbW4LStrKuf1rJzdk4h9n"
-          }
-        ]
-      },
-      {
-        "at": "2026-12-07T21:32:47.814Z",
-        "spot": 59.61987675,
-        "actions": 0,
-        "results": []
-      },
       {
         "at": "2026-12-07T21:35:07.356Z",
         "spot": 59.55990705,
@@ -1189,6 +946,36 @@
             "claimSig": "5L5dsQyMZJxb5vBAPSJSA86ffXpHGqU3DQQKKVmfnBXBPystkogRmbsZpZ2sgbKJskEuQRrg6ZYi2nTeWYRqQrKz"
           }
         ]
+      },
+      {
+        "at": "2026-12-07T22:04:48.771Z",
+        "spot": 59.2562468,
+        "actions": 0,
+        "results": []
+      },
+      {
+        "at": "2026-12-07T22:31:40.746Z",
+        "spot": 59.38396316,
+        "actions": 0,
+        "results": []
+      },
+      {
+        "at": "2026-12-07T23:01:38.312Z",
+        "spot": 59.06765113,
+        "actions": 0,
+        "results": []
+      },
+      {
+        "at": "2026-12-07T23:31:15.168Z",
+        "spot": 59.60553282,
+        "actions": 0,
+        "results": []
+      },
+      {
+        "at": "2026-12-08T00:01:38.744Z",
+        "spot": 59.03898821,
+        "actions": 0,
+        "results": []
       }
     ],
     "lastResolveUrl": "https://github.com/dorithesky/parachute/blob/main/bot/resolve-markets.cjs",

@@ -144,6 +144,42 @@ test("coverQuote: a short buys YES and settles above the strike", async () => {
   assert.ok(q.gapPct < 0);
 });
 
+test("coverQuote: horizon \"auto\" follows the rule — a long touch market is not hidden by a nearer expiry", async () => {
+  // Slot B on 2026-12-08: the only touch market ran 8 days, the nearest expiry
+  // market 2 days. Taking the expiry market's horizon made "auto" throw.
+  const longTouch = {
+    at: "2026-12-08T00:10:00Z",
+    spot: 59.1,
+    markets: [
+      {
+        marketId: 10,
+        name: "SOL >= $54 at 12-12",
+        rule: "expiry",
+        strike: 54,
+        endTs: NOW + 2 * 86400,
+        yesPrice: 0.7,
+        noPrice: 0.3,
+      },
+      {
+        marketId: 11,
+        name: "TOUCH SOL <= $53.4 by 12-16",
+        rule: "touch-below",
+        strike: 53.4,
+        endTs: NOW + 8 * 86400,
+        yesPrice: 0.3,
+        noPrice: 0.7,
+      },
+    ],
+  };
+  const q = await coverQuote(
+    { side: "long", entry: 58, size: 10, leverage: 10, liq: 52.4 },
+    { quote: longTouch, now: NOW, horizon: "auto" },
+  );
+  assert.equal(q.marketId, 11);
+  assert.equal(q.strike, 53.4);
+  assert.equal(q.buys, "NO");
+});
+
 test("coverQuote: no market for this liquidation throws, does not invent one", async () => {
   await assert.rejects(
     coverQuote({ side: "long", entry: 56.5, size: 10, leverage: 10, liq: 80 }, { quote, now: NOW }),

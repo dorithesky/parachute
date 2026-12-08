@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
 const BASE = process.env.BASE_URL || "http://127.0.0.1:4187/parachute/";
-const TOUCH_MARKET = "119112909655768";
+const TOUCH_MARKET = "54866635542027";
 let browser;
 
 before(async () => {
@@ -65,7 +65,7 @@ test("2 · ?m= deep link opens the touch market and prints its rule", async () =
     .catch(() => {});
   await page.waitForTimeout(1200);
   const body = await page.locator("body").innerText();
-  assert.match(body, /touches \$55\.70|TOUCH SOL <= \$55\.7/, "the source rule must be on screen");
+  assert.match(body, /touches \$53\.40|TOUCH SOL <= \$53\.4/, "the source rule must be on screen");
   assert.match(body, /at any minute/, "the rule sentence must be the barrier rule");
   await ctx.close();
 });
@@ -78,7 +78,7 @@ test("3 · ?preset=wick-1204 replays the Dec 4 tape with the real low", async ()
   await ctx.close();
 });
 
-test("4 · /why: three tabs, a create transaction, and the 20/20 invariant", async () => {
+test("4 · /why: three tabs, a create transaction, and the on-chain invariant", async () => {
   const { page, ctx } = await open("?p=why");
   await page.waitForSelector('[role="tab"]', { timeout: 20000 });
   assert.equal(await page.getByRole("tab").count(), 3);
@@ -89,7 +89,12 @@ test("4 · /why: three tabs, a create transaction, and the 20/20 invariant", asy
   await page.getByRole("tab", { name: /\$1 returns/ }).click();
   await page.waitForSelector("text=100% collateral", { timeout: 20000 });
   const body = await page.locator("body").innerText();
-  assert.match(body, /20\/20/, "every live market must be measured");
+  // The badge counts the live markets of the day; read that number from the
+  // published measurement instead of pinning the count of the day the test was
+  // written (it was 20/20 and slot capacity moved it to 11/11).
+  const inv = await (await fetch(`${BASE}invariants.json?t=${Date.now()}`, { cache: "no-store" })).json();
+  assert.match(body, new RegExp(`\\b${inv.ok}/${inv.checked}\\b`), `every live market must be measured (${inv.ok}/${inv.checked})`);
+  assert.equal(inv.ok, inv.checked, "no market may fail the invariant");
   await ctx.close();
 });
 
@@ -123,7 +128,7 @@ test("6 · /developers: the SDK ESM runs in the page and returns a real quote", 
     const read = await sdk.readSolPerp("8LXPFBQCkN7wNtZajCg8b8gSabDTFZZUJhJRAiQoojd5");
     const pos = read.positions[0];
     if (!pos) return { error: "no position" };
-    const q = await sdk.coverQuote(pos, { rule: "touch", horizon: "7d" });
+    const q = await sdk.coverQuote(pos, { rule: "touch", horizon: "auto" });
     return { liq: q.liquidation, strike: q.strike, premium: q.premium, payout: q.payout, coverage: q.coverage };
   });
   assert.ok(out && !out.error, `SDK run failed: ${JSON.stringify(out)}`);

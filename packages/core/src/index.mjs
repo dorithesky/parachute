@@ -165,7 +165,7 @@ export async function coverQuote(position, opts = {}) {
   const margin = marginOf(position);
   if (!(liq > 0) || !(margin > 0)) throw new Error("position needs an entry, size, leverage or a liquidation price");
 
-  const days = horizonDays ?? parseHorizon(horizon, q.markets, liq, position.side);
+  const days = horizonDays ?? parseHorizon(horizon, q.markets, liq, position.side, rule, nowSecs);
   const market = pickMarket(q.markets, liq, position.side, { rule, horizonDays: days, now: nowSecs });
   if (!market) throw new Error("no live market covers this liquidation price in that horizon");
 
@@ -201,7 +201,7 @@ export async function coverQuote(position, opts = {}) {
   };
 }
 
-function parseHorizon(horizon, markets, liq, side) {
+function parseHorizon(horizon, markets, liq, side, rule, nowSecs = Date.now() / 1000) {
   const key = String(horizon ?? "auto").toLowerCase();
   if (key !== "auto") {
     const m = /^(\d+(?:\.\d+)?)\s*(h|d|w)?$/.exec(key);
@@ -211,6 +211,10 @@ function parseHorizon(horizon, markets, liq, side) {
       return unit === "h" ? n / 24 : unit === "w" ? n * 7 : n;
     }
   }
-  const near = pickMarket(markets, liq, side, {});
-  return near ? Math.max(0.1, (near.endTs - Date.now() / 1000) / 86400) : 7;
+  // "auto" is the nearest market that can actually cover, of the rule the
+  // caller asked for: with a touch cover the nearest expiry market is useless
+  // (the touch market may run days longer), and taking its horizon made
+  // `horizon: "auto"` throw as soon as the touch market was the long one.
+  const near = pickMarket(markets, liq, side, { ...(rule ? { rule } : {}), now: nowSecs });
+  return near ? Math.max(0.1, (near.endTs - nowSecs) / 86400) : 7;
 }

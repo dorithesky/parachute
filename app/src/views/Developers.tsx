@@ -14,12 +14,12 @@ const FALLBACK_WALLET = "8LXPFBQCkN7wNtZajCg8b8gSabDTFZZUJhJRAiQoojd5";
 const isAddr = (a: string) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a);
 
 const CLI_SAMPLE = `$ node packages/cli/bin/parachute-quote.mjs \\
-    --entry 56.50 --size 10 --lev 10 --liq 51.2 --touch 7d
+    --entry 56.50 --size 10 --lev 10 --liq 51.2
 {"position":{"source":"manual","side":"long","entry":56.5,"size":10,
  "leverage":10,"liquidation":51.2,"margin":56.5},
- "cover":{"market":"TOUCH SOL <= $55.7 by 12-07 21:02Z","rule":"touch-below",
- "strike":55.7,"buys":"NO","premium":19.98,"payout":56.5,"coverage":1,
- "model":{"touch":0.500953},"expectedCost":-8.32}}`;
+ "cover":{"market":"TOUCH SOL <= $53.4 by 12-16 00:10Z","rule":"touch-below",
+ "strike":53.4,"buys":"NO","premium":39.65,"payout":56.5,"coverage":1,
+ "model":{"touch":0.292597},"expectedCost":23.11}}`;
 
 export function Developers({ address }: { address: string }) {
   const wallet = isAddr(address) ? address : FALLBACK_WALLET;
@@ -32,7 +32,7 @@ export function Developers({ address }: { address: string }) {
   const code = useMemo(
     () => `import { readSolPerp, coverQuote } from "${BASE}sdk/parachute.esm.js";
 const { positions: [pos] } = await readSolPerp("${wallet}");            // Jupiter Perps, read-only
-const q = await coverQuote(pos, { rule: "touch", horizon: "7d" });  // { strike, premium, payout, coverage }`,
+const q = await coverQuote(pos, { rule: "touch", horizon: "auto" }); // nearest live touch market`,
     [wallet],
   );
 
@@ -44,7 +44,7 @@ const q = await coverQuote(pos, { rule: "touch", horizon: "7d" });  // { strike,
       const read = await sdk.readSolPerp(wallet);
       const pos = read.positions[0];
       if (!pos) throw new Error("that wallet has no SOL-PERP position right now");
-      const q = await sdk.coverQuote(pos, { rule: "touch", horizon: "7d" });
+      const q = await sdk.coverQuote(pos, { rule: "touch", horizon: "auto" });
       setOut({ position: pos, cover: q, otherAssets: read.otherAssets });
       setState("ok");
     } catch (e: any) {
