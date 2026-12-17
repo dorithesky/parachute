@@ -35,7 +35,12 @@
     "seedPriceBps": 6109,
     "createSig": "aw2MTiNYbU65963PhQfVbiepwppaix69sNvBLdAneq3EfveMvRqPUvAvjMwiFJvf3XKGXJQqVb1DebpAwj13sZw",
     "tier": "core",
-    "depthUsdc": 800
+    "depthUsdc": 800,
+    "resolved": true,
+    "winningSide": "no",
+    "resolveSig": "5LR5Am8EXAhwm9XdUHrcydVTTu8ZqqA6p2qAC7m1V9sKTaTakfxqLVZH9fdCrf5W2CthJqVkk9oeUn3yJkTDKBjJ",
+    "resolvedPyth": 54.20118328,
+    "hidden": true
   },
   {
     "marketId": 247224007284087,
@@ -50,7 +55,8 @@
     "winningSide": "yes",
     "resolveSig": "3e9eEq89omsyNdYAPN4tE2po2z518UcFFUnbT368mJbRujoryfsAbsvjbt8VNXn4ZuhuYk31aXgTW7Pxt3unkcAF",
     "resolvedPyth": 58.08713315,
-    "hidden": true
+    "hidden": true,
+    "recoveryTries": 2
   },
   {
     "marketId": 241792921960790,
@@ -91,7 +97,12 @@
     "seedPriceBps": 2855,
     "createSig": "3ruBm2nqm1YKe7KjacQ2S7QJaMxm45fcJ5UYxaddiWg9bjtTKiJ2HzJ8G8u5qAokvLqaReZRkLLgsy9WCDHQqmsE",
     "tier": "core",
-    "depthUsdc": 700
+    "depthUsdc": 700,
+    "resolved": true,
+    "winningSide": "no",
+    "resolveSig": "3CwmGYR3VxrDGYJGBmFG41yazvVnpp1Mei5iobAbjJck1YhpWDRE3XZR15Au5U67rJtKpuD235mPTJLrK19xmSPq",
+    "resolvedPyth": 54.20118328,
+    "hidden": true
   },
   {
     "marketId": 211396005968974,
@@ -149,7 +160,8 @@
     "winningSide": "no",
     "resolveSig": "Z85fKu2p9meRVEynGNATm9PxEEKTH5WJgiptJg1cdxSVHuLcrsXvcepRhUkjBV1Czxu6XUeTZB5VVSjUyc9CFZr",
     "resolvedPyth": 58.08713315,
-    "hidden": true
+    "hidden": true,
+    "recoveryTries": 2
   },
   {
     "marketId": 167672864974862,
@@ -160,7 +172,12 @@
     "seedPriceBps": 9085,
     "createSig": "3fmnsDPdtF2hLQMLjPRq17eLMpu6G4eoH6GS2M5KDxBfDfog9iLfaCXDAu3p7hg2CUzeG6GuNQP5TzgQP9tqR9n",
     "tier": "core",
-    "depthUsdc": 700
+    "depthUsdc": 700,
+    "resolved": true,
+    "winningSide": "yes",
+    "resolveSig": "m3XfuZtBwxVGRJ6PXGzWYiBk7VfdgEspFzUQ8iG9iMTXccjz6YW1aBQJXRMe3TCz9oviQ8odFkx9a35PE2PB7V4",
+    "resolvedPyth": 54.20118328,
+    "hidden": true
   },
   {
     "marketId": 139944232995104,
@@ -171,7 +188,12 @@
     "seedPriceBps": 7083,
     "createSig": "5QDirRrekUvuaRTzVfLPVBzPs5u1BZfkMcWSwmD6MRo6CH5mGSer1W8pmbQLwZXZ6J7tWisvMXpSDUuoiY3Qdr3U",
     "tier": "probe",
-    "depthUsdc": 100
+    "depthUsdc": 100,
+    "resolved": true,
+    "winningSide": "yes",
+    "resolveSig": "21xTfafrhPr9XxqyCefZVVkyJVEfCEqouBWLhwkSMRGp7tmbLPHuKAYXMfRKGMUASJaZ2PTvM572WGN2DWjhrHvS",
+    "resolvedPyth": 54.20118328,
+    "hidden": true
   },
   {
     "marketId": 135927303959914,
@@ -213,7 +235,8 @@
     "winningSide": "yes",
     "resolveSig": "2vodRJYDqRqcLNGZsCZPU643wBEipgYFtGjDc7zNJg5d7hhY8kcigeXJ8GnrhQejZQL3DMV4C9hWY9cH41qgX5M",
     "resolvedPyth": 58.08713315,
-    "hidden": true
+    "hidden": true,
+    "recoveryTries": 2
   },
   {
     "marketId": 119112909655768,
@@ -355,7 +378,19 @@
       "terminalProb": 0.1491,
       "sigma": 0.66,
       "v": "touch-model/1"
-    }
+    },
+    "resolved": true,
+    "winningSide": "no",
+    "resolveSig": "2rtttDRPgpbUNWVGiZASSn8vUQWMGKd9pUGLL2keGnzrC1jiLpvcWFKDtx7WCUE7C5Btg1B2iwz4yY4WEb2wzmJJ",
+    "resolvedPyth": 55.27269677,
+    "touchEvidence": {
+      "observed": 54.58,
+      "at": "2026-12-14T22:48:00Z",
+      "samples": 11482,
+      "query": "https://api.exchange.coinbase.com/products/SOL-USD/candles?granularity=60&start=2026-12-08T00:10:25Z&end=2026-12-16T00:10:26Z"
+    },
+    "hidden": true,
+    "recoveryTries": 1
   },
   {
     "marketId": 48284405132572,
@@ -400,7 +435,8 @@
     "winningSide": "no",
     "resolveSig": "5f4jMqJd8zs5f2tneuyGoNW1c4GFTM8DxKkin1GEFEwHW4d14pBbxmYApci7tQM2whuNXioRMZ7RoT7gjShfarwa",
     "resolvedPyth": 58.08713315,
-    "hidden": true
+    "hidden": true,
+    "recoveryTries": 2
   },
   {
     "marketId": 33571304062841,
@@ -488,7 +524,12 @@
     "seedPriceBps": 8265,
     "createSig": "2b966JXSW8YiCfH5dup3ACxXGgueFBa9acq7TbhSpoQfZa39RrgE11SED7sE2BU2dmMxeFn4ubG2BRGv328LKA61",
     "tier": "core",
-    "depthUsdc": 800
+    "depthUsdc": 800,
+    "resolved": true,
+    "winningSide": "yes",
+    "resolveSig": "4yQg7Ct6AmGvtH35NMGSLN46VskcgQGCkFhk3Y8UGE8j4APj1vDC7bFzSxAvM23XXXcFsNVDm6RQBeZJJxEjx2Fd",
+    "resolvedPyth": 54.20118328,
+    "hidden": true
   },
   {
     "marketId": 9505647790628,
@@ -499,7 +540,12 @@
     "seedPriceBps": 1485,
     "createSig": "4QA3ka67WdMB7HaxWNGCKyNHozF7ac7Gg9r6RvmhbeiEZFo7bnyS3ur34TCgBpEqD1bxKYwVepMyxSocRWL34boS",
     "tier": "core",
-    "depthUsdc": 700
+    "depthUsdc": 700,
+    "resolved": true,
+    "winningSide": "no",
+    "resolveSig": "36cABE9BhVX9CPkqe3RVTUz4RUgAxYqvBHC7ugVAAuUeQQxvVYnU4s78udR8nAord1quf5XZQNjipbLRFgePoGZu",
+    "resolvedPyth": 54.20118328,
+    "hidden": true
   },
   {
     "marketId": 2412118296764,
