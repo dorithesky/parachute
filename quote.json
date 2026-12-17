@@ -1,0 +1,9 @@
+{
+  "at": "2026-12-17T01:32:04.428Z",
+  "cluster": "devnet",
+  "program": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
+  "collateralMint": "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
+  "spot": 54.65,
+  "note": "Live YES/NO reserves and prices for every open cover market, read from the pm-AMM program. The browser SDK quotes covers from this file with plain arithmetic; the trade panel quotes the pool directly.",
+  "markets": []
+}
