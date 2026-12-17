@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T01:04:33.531Z",
+  "generatedAt": "2026-12-17T01:32:04.576Z",
   "cluster": "devnet",
   "program": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
   "collateral": "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
@@ -1091,12 +1091,6 @@
   "keeper": {
     "runs": [
       {
-        "at": "2026-12-10T22:32:59.241Z",
-        "spot": 58.90596414,
-        "actions": 0,
-        "results": []
-      },
-      {
         "at": "2026-12-10T23:04:20.382Z",
         "spot": 57.95517129,
         "actions": 0,
@@ -1265,6 +1259,12 @@
       {
         "at": "2026-12-17T01:01:51.187Z",
         "spot": 54.397324000000005,
+        "actions": 0,
+        "results": []
+      },
+      {
+        "at": "2026-12-17T01:31:46.107Z",
+        "spot": 54.547431270000004,
         "actions": 0,
         "results": []
       }
